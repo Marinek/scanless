@@ -1,0 +1,47 @@
+# Veröffentlicht docs/ auf GitHub Pages, mit Download und Versionsnummer des neuesten Releases.
+# Läuft bei Änderungen an der Website und nach jedem Release.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Neuestes Release einsetzen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$(gh release list --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
+          if [ -z "$TAG" ]; then
+            echo "Noch kein Release: Download und Version bleiben wie im Repo."
+            exit 0
+          fi
+          gh release download "$TAG" --pattern Scanless.zip --dir docs/download --clobber
+          sed -i -E "s/Version [0-9]+(\.[0-9]+)+/Version ${TAG#v}/" docs/index.html
+          grep -qF "Version ${TAG#v} " docs/index.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+      - uses: actions/deploy-pages@v5
+        id: deployment

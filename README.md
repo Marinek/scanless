@@ -4,7 +4,7 @@ Scannt am Mac direkt nach Paperless-ngx. Beim Scannen legst du fest, was zusamme
 
 [![Scanless: Titel, Korrespondent und Tags vergeben, dann an Paperless senden](docs/assets/poster.jpg)](https://marinek.github.io/scanless/)
 
-**[Website mit Film](https://marinek.github.io/scanless/)** · **[Aktuelle Version laden](https://github.com/Marinek/scanless/raw/main/docs/download/Scanless.zip)** (macOS 26, Apple Silicon)
+**[Website mit Film](https://marinek.github.io/scanless/)** · **[Aktuelle Version laden](https://marinek.github.io/scanless/download/Scanless.zip)** (macOS 26, Apple Silicon)
 
 Die App ist noch nicht von Apple beglaubigt. Beim ersten Start blockiert macOS sie deshalb: Systemeinstellungen ›
 Datenschutz & Sicherheit öffnen und bei Scanless auf „Dennoch öffnen“ klicken.
@@ -73,14 +73,17 @@ Nicht gesendete Seiten bleiben nach einem Neustart erhalten (`~/Library/Applicat
 
 - `Sources/ScanCore`: Stapel-Logik und Paperless-API, ohne Mac-Frameworks. Tests: `swift test` (braucht Xcode)
 - `Sources/ScanStapel`: Scanner (ImageCaptureCore), PDF, Oberfläche (SwiftUI)
-- `docs`: Website mit Film und animierten Szenen (GitHub Pages), dazu der aktuelle Download in `docs/download`
+- `docs`: Website mit Film und animierten Szenen (GitHub Pages)
 
 ## Neue Version veröffentlichen
 
-    ./build.sh
-    ditto -c -k --keepParent Scanless.app docs/download/Scanless.zip
+    git tag v0.2
+    git push origin v0.2
 
-Danach die Versionsnummer in `Resources/Info.plist` und `docs/index.html` anpassen, committen und pushen.
+GitHub Actions testet und baut die App, legt ein Release mit `Scanless.zip` an und aktualisiert danach die Website.
+Die Versionsnummer kommt aus dem Tag, in der App wie auf der Website. Änderungen an `docs` gehen beim Push auf `main` online.
+
+Einmalig nötig: im Repo unter Settings › Pages als Quelle „GitHub Actions“ wählen.
 
 ## Film
 

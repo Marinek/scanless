@@ -1,0 +1,40 @@
+# Baut Scanless.app und veröffentlicht sie als GitHub-Release.
+# Auslösen: git tag v0.2 && git push origin v0.2
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+"]
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: write # Release anlegen
+      actions: write # Website-Workflow starten
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tests
+        run: swift test
+
+      - name: App bauen
+        run: VERSION="${GITHUB_REF_NAME#v}" BUILD_NUMBER="$GITHUB_RUN_NUMBER" ./build.sh
+
+      - name: Prüfen und verpacken
+        run: |
+          codesign --verify --strict Scanless.app
+          ditto -c -k --keepParent Scanless.app Scanless.zip
+
+      - name: Release veröffentlichen
+        run: |
+          gh release create "$GITHUB_REF_NAME" Scanless.zip --verify-tag --latest \
+            --title "Scanless ${GITHUB_REF_NAME#v}" --generate-notes
+
+      # Von main aus, weil die Umgebung github-pages standardmäßig keine Tags zulässt.
+      # Ein mit GITHUB_TOKEN angelegtes Release löst selbst keinen Workflow aus.
+      - name: Website aktualisieren
+        run: gh workflow run pages.yml --ref main
