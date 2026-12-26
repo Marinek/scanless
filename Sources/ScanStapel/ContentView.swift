@@ -1,0 +1,1428 @@
+import ScanCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Hauptfenster: Dokumente links, die aktuelle Seite groß in der Mitte,
+/// Metadaten rechts im Inspektor. Leisten und Bedienelemente nutzen Liquid Glass.
+struct ContentView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var scanner: ScannerService
+    /// Aktives Eingabefeld; steuert die Tab-Reihenfolge über Dokumente hinweg.
+    @State private var focus: FocusTarget?
+    @State private var selectedDocumentID: UUID?
+    /// nil = die neueste Seite des Dokuments zeigen.
+    @State private var selectedPageID: UUID?
+    @State private var showInspector = true
+    @State private var showHelp = false
+    @State private var documentToDelete: UUID?
+
+    var body: some View {
+        NavigationSplitView {
+            DocumentSidebar(model: model, selection: $selectedDocumentID,
+                            onDelete: { documentToDelete = $0 })
+                .navigationSplitViewColumnWidth(min: 190, ideal: 270, max: 420)
+                .toolbar {
+                    // App-Name in der Titelleiste der Seitenleiste, rechts neben den Fensterknöpfen.
+                    ToolbarItem(placement: .automatic) {
+                        Text("Scanless")
+                            .font(.title3.weight(.semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 6)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                    ToolbarSpacer(.flexible) // schiebt den Namen nach links an die Fensterknöpfe
+                }
+        } detail: {
+            Stage(model: model, scanner: scanner, document: selectedDocument,
+                  selectedPageID: $selectedPageID)
+                .frame(minWidth: Stage.minimumWidth)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    focus = nil
+                    endTextEditing()
+                }
+        }
+        .inspector(isPresented: $showInspector) {
+            inspector
+                .inspectorColumnWidth(min: 260, ideal: 340, max: 520)
+        }
+        .toolbar { toolbarContent }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .toolbar(removing: .title) // Der Name steht in der Seitenleiste.
+        .background(KeyCatcher { key in
+            switch key {
+            case .space: model.scanNextPage()
+            case .enter: break // Ein Dokument ist fertig, wenn es hochgeladen wird.
+            case .n: model.scanNewDocument()
+            case .up: stepDocument(-1)
+            case .down: stepDocument(1)
+            case .left: stepPage(-1)
+            case .right: stepPage(1)
+            }
+        })
+        .confirmationDialog(deleteTitle, isPresented: askDelete) {
+            Button("Löschen", role: .destructive) {
+                if let id = documentToDelete { model.change { $0.removeDocument(id) } }
+                documentToDelete = nil
+            }
+        } message: {
+            Text("Die gescannten Seiten werden verworfen.")
+        }
+        .alert(asnWarningTitle, isPresented: askASNWarning) {
+            Button("Neue Nummern vergeben und senden") {
+                run { Task { await model.uploadAll(renumberConflicts: true) } }
+            }
+            Button("Nicht senden", role: .cancel) {
+                // Zum ersten betroffenen Dokument springen, um es zu prüfen.
+                if let first = model.asnConflicts.first { selectedDocumentID = first.documentID }
+                model.cancelASNWarning()
+            }
+        } message: {
+            Text(asnWarningMessage)
+        }
+        .onAppear {
+            selectedDocumentID = model.batch.openDocumentID ?? model.batch.documents.last?.id
+            syncScanTarget()
+        }
+        .onChange(of: scanner.isBusy) { _, busy in
+            // Während eines Einzugs wird nicht umgelenkt. Danach zeigt die Auswahl
+            // das Dokument, in dem die Seiten gelandet sind.
+            guard !busy else { return }
+            if let open = model.batch.openDocumentID, open != selectedDocumentID {
+                selectedDocumentID = open
+            } else {
+                syncScanTarget()
+            }
+        }
+        .onChange(of: model.batch.openDocumentID) { _, id in
+            if let id { selectedDocumentID = id }
+        }
+        .onChange(of: openPageCount) { _, _ in
+            // Neu gescannte Seite sofort groß zeigen.
+            if selectedDocumentID == model.batch.openDocumentID { selectedPageID = nil }
+        }
+        .onChange(of: focus) { _, new in
+            if let new, new.document != selectedDocumentID { selectedDocumentID = new.document }
+        }
+        .onChange(of: selectedDocumentID) { _, id in
+            selectedPageID = nil
+            syncScanTarget()
+            if let current = focus, current.document != id {
+                focus = nil
+                endTextEditing()
+            }
+        }
+    }
+
+    // MARK: Auswahl
+
+    /// Gescannt wird immer ins ausgewählte Dokument. Ist keins ausgewählt (oder das
+    /// ausgewählte schon gesendet), beginnt das nächste Blatt ein neues Dokument.
+    private func syncScanTarget() {
+        guard !scanner.isBusy else { return }
+        if let id = selectedDocumentID, model.batch.document(id)?.state.isEditable == true {
+            if model.batch.openDocumentID != id { model.change { $0.reopen(id) } }
+        } else if model.batch.openDocumentID != nil {
+            model.change { $0.finishOpenDocument() }
+        }
+    }
+
+    private var selectedDocument: ScanDocument? {
+        selectedDocumentID.flatMap(model.batch.document) ?? model.batch.documents.last
+    }
+
+    /// Die Seite, die in der Mitte groß zu sehen ist.
+    private var currentPage: ScanPage? {
+        guard let document = selectedDocument else { return nil }
+        return document.pages.first { $0.id == selectedPageID } ?? document.pages.last
+    }
+
+    private var openPageCount: Int {
+        model.batch.openDocumentID.flatMap { model.batch.document($0)?.pages.count } ?? 0
+    }
+
+    private func number(of document: ScanDocument) -> Int {
+        (model.batch.documents.firstIndex { $0.id == document.id } ?? 0) + 1
+    }
+
+    @ViewBuilder private var inspector: some View {
+        if let document = selectedDocument {
+            DocumentInspector(model: model, document: document, number: number(of: document),
+                              pageID: currentPage?.id,
+                              pageNumber: currentPage.flatMap { page in document.pages.firstIndex { $0.id == page.id } }.map { $0 + 1 },
+                              focus: $focus, moveFocus: moveFocus,
+                              uploadCount: model.uploadable.count,
+                              canUpload: !(model.uploadable.isEmpty || model.isUploading || scanner.isBusy),
+                              onUpload: { run { Task { await model.uploadAll() } } },
+                              onDelete: { documentToDelete = document.id })
+                .id(document.id)
+        } else {
+            ContentUnavailableView("Kein Dokument", systemImage: "doc.text.magnifyingglass",
+                                   description: Text("Nach dem ersten Scan stehen hier Titel, Korrespondent, Dokumenttyp und Tags."))
+        }
+    }
+
+    /// ↑/↓: vorheriges/nächstes Dokument in der Liste.
+    private func stepDocument(_ delta: Int) {
+        let ids = model.batch.documents.map(\.id)
+        guard !ids.isEmpty else { return }
+        let current = selectedDocument.flatMap { doc in ids.firstIndex(of: doc.id) } ?? 0
+        selectedDocumentID = ids[min(max(current + delta, 0), ids.count - 1)]
+    }
+
+    /// ←/→: vorherige/nächste Seite des gewählten Dokuments.
+    private func stepPage(_ delta: Int) {
+        guard let pages = selectedDocument?.pages, !pages.isEmpty else { return }
+        let current = pages.firstIndex { $0.id == selectedPageID } ?? pages.count - 1
+        selectedPageID = pages[min(max(current + delta, 0), pages.count - 1)].id
+    }
+
+    /// Tab-Reihenfolge über alle bearbeitbaren Dokumente. Nach den Tags des
+    /// letzten Dokuments endet die Eingabe, damit die Scan-Tasten wieder greifen.
+    private func moveFocus(from current: FocusTarget, forward: Bool) {
+        let order = model.batch.documents.filter { $0.state.isEditable }.flatMap { doc in
+            MetaField.allCases.map { FocusTarget(document: doc.id, field: $0) }
+        }
+        let next = order.firstIndex(of: current).map { $0 + (forward ? 1 : -1) }
+        if let next, order.indices.contains(next) {
+            focus = order[next]
+        } else {
+            focus = nil
+            endTextEditing()
+        }
+    }
+
+    // MARK: Werkzeugleiste
+
+    @ToolbarContentBuilder private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            ScannerStatus(scanner: scanner)
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            SettingsLink {
+                Label("Einstellungen", systemImage: "gearshape")
+            }
+            .help("Einstellungen öffnen (⌘,)")
+            Button { showHelp.toggle() } label: {
+                Label("Hilfe", systemImage: "questionmark.circle")
+            }
+            .help("Tastenkürzel und Bedienung")
+            .popover(isPresented: $showHelp, arrowEdge: .bottom) { HelpView() }
+            Button { showInspector.toggle() } label: {
+                Label("Informationen", systemImage: "sidebar.trailing")
+            }
+            .help("Informationen ein-/ausblenden")
+        }
+    }
+
+    private func run(_ action: @MainActor () -> Void) {
+        focus = nil
+        endTextEditing()
+        action()
+    }
+
+    // MARK: Dialoge
+
+    private var askASNWarning: Binding<Bool> {
+        Binding(get: { !model.asnConflicts.isEmpty },
+                set: { if !$0 { model.cancelASNWarning() } })
+    }
+
+    private var asnWarningTitle: String {
+        model.asnConflicts.count == 1 ? "Archivnummer schon vergeben" : "Archivnummern schon vergeben"
+    }
+
+    private var asnWarningMessage: String {
+        let lines = model.asnConflicts.map { "ASN \($0.asn) – \($0.name)" }
+        return "In Paperless gibt es diese Nummern schon (eventuell im Papierkorb):\n\n"
+            + lines.joined(separator: "\n")
+            + "\n\nNichts wurde gesendet. Neue Nummern ändern auch die Etiketten auf den Seiten."
+    }
+
+    private var askDelete: Binding<Bool> {
+        Binding(get: { documentToDelete != nil }, set: { if !$0 { documentToDelete = nil } })
+    }
+
+    private var deleteTitle: String {
+        guard let id = documentToDelete, let document = model.batch.document(id) else { return "Dokument löschen?" }
+        return "Dokument \(number(of: document)) aus dem Stapel löschen?"
+    }
+}
+
+// MARK: - Scannerstatus
+
+struct ScannerStatus: View {
+    @ObservedObject var scanner: ScannerService
+
+    var body: some View {
+        let name = scanner.selected?.name ?? "Scanner"
+        HStack(spacing: 6) {
+            switch scanner.state {
+            case .searching:
+                ProgressView().controlSize(.small)
+                Text("Suche Scanner …").foregroundStyle(.secondary)
+            case .ready:
+                Image(systemName: "circle.fill").font(.system(size: 8)).foregroundStyle(.green)
+                Text("\(name) bereit")
+            case .connecting:
+                ProgressView().controlSize(.small)
+                Text("Verbinde …")
+            case .scanning:
+                ProgressView().controlSize(.small)
+                Text("Scannt …")
+            case .problem(let message):
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Text(message).lineLimit(1).help(message)
+            }
+        }
+        .padding(.horizontal, 8)
+    }
+}
+
+// MARK: - Seitenleiste
+
+struct DocumentSidebar: View {
+    @ObservedObject var model: AppModel
+    @Binding var selection: UUID?
+    let onDelete: (UUID) -> Void
+    @State private var showImporter = false
+    @State private var isDropTargeted = false
+    @State private var isImporting = false
+
+    var body: some View {
+        List(selection: $selection) {
+            ForEach(Array(model.batch.documents.enumerated()), id: \.element.id) { index, document in
+                DocumentRow(model: model, document: document, number: index + 1)
+                    .tag(document.id)
+                    .contextMenu { menu(for: document) }
+                    .dropDestination(for: String.self) { items, _ in
+                        guard document.state.isEditable, let first = items.first,
+                              let id = UUID(uuidString: first) else { return false }
+                        model.change { $0.movePage(id, to: document.id, before: nil) }
+                        return true
+                    }
+            }
+        }
+        .overlay {
+            if model.batch.documents.isEmpty {
+                ContentUnavailableView("Noch keine Dokumente", systemImage: "tray",
+                                       description: Text("Scanne ein Blatt, zieh PDFs oder Bilder hierher oder lege oben ein Dokument an."))
+            }
+        }
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [8, 5]))
+                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.accentColor.opacity(0.08)))
+                    .overlay(Label("Als neue Dokumente einfügen", systemImage: "square.and.arrow.down")
+                        .font(.headline))
+                    .padding(8)
+                    .allowsHitTesting(false)
+            }
+        }
+        // Dateien aus dem Finder: jede Datei wird ein eigenes Dokument.
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty else { return false }
+            importFiles(files)
+            return true
+        } isTargeted: { isDropTargeted = $0 }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pdf, .image],
+                      allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { importFiles(urls) }
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                addBar
+                footer
+            }
+        }
+    }
+
+    /// Dokumente ohne Scannen anlegen: leer oder aus Dateien.
+    private var addBar: some View {
+        GlassEffectContainer(spacing: 8) {
+            VStack(spacing: 8) {
+                Button {
+                    selection = model.addEmptyDocument()
+                } label: {
+                    Label("Leeres Dokument", systemImage: "doc.badge.plus")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .keyboardShortcut("n", modifiers: .command)
+                .help("Leeres Dokument anlegen (⌘N). Das nächste gescannte Blatt landet darin.")
+
+                Button {
+                    showImporter = true
+                } label: {
+                    if isImporting {
+                        ProgressView().controlSize(.small).frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Label("Dateien importieren …", systemImage: "square.and.arrow.down")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .keyboardShortcut("o", modifiers: .command)
+                .disabled(isImporting)
+                .help("PDFs oder Bilder als neue Dokumente einfügen (⌘O). Geht auch per Drag and drop.")
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+            .font(.body.weight(.medium))
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+    }
+
+    private func importFiles(_ urls: [URL]) {
+        isImporting = true
+        Task {
+            let added = await model.importFiles(urls)
+            if let last = added.last { selection = last }
+            isImporting = false
+        }
+    }
+
+    @ViewBuilder private func menu(for document: ScanDocument) -> some View {
+        if document.state.isEditable && model.batch.openDocumentID != document.id {
+            Button("Hier weiterscannen") { model.change { $0.reopen(document.id) } }
+        }
+        if model.batch.canMergeWithPrevious(document.id) {
+            Button("Mit vorigem Dokument zusammenfügen") { model.change { $0.mergeWithPrevious(document.id) } }
+        }
+        if document.state.isEditable {
+            Divider()
+            Button("Löschen …", role: .destructive) { onDelete(document.id) }
+        }
+    }
+
+    private var footer: some View {
+        let pages = model.batch.documents.reduce(0) { $0 + $1.pages.count }
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("\(model.batch.documents.count) Dokumente · \(pages) Seiten")
+                .font(.body)
+                .foregroundStyle(.secondary)
+            if model.batch.documents.contains(where: \.state.isDone) {
+                Button("Erledigte entfernen") { model.change { $0.removeDone() } }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+    }
+}
+
+struct DocumentRow: View {
+    @ObservedObject var model: AppModel
+    let document: ScanDocument
+    let number: Int
+
+    private var isOpen: Bool { model.batch.openDocumentID == document.id }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Group {
+                if let first = document.pages.first {
+                    PageImage(url: model.imageURL(first), rotation: first.rotation, maxPixels: 240)
+                } else {
+                    Image(systemName: "doc").font(.largeTitle).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 64, height: 64)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.title3.weight(.semibold)).lineLimit(2)
+                Text(subtitle).font(.body).foregroundStyle(.secondary).lineLimit(2)
+            }
+            Spacer(minLength: 4)
+            stateIcon
+                .font(.title2)
+        }
+        .padding(.vertical, 6)
+    }
+
+    private var title: String {
+        let trimmed = document.title.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? "Dokument \(number)" : trimmed
+    }
+
+    private var subtitle: String {
+        var parts = [document.pages.isEmpty ? "Leer"
+                     : document.pages.count == 1 ? "1 Seite" : "\(document.pages.count) Seiten"]
+        if let id = document.correspondentID,
+           let name = model.lookups.correspondents.first(where: { $0.id == id })?.name {
+            parts.append(name)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder private var stateIcon: some View {
+        switch document.state {
+        case .draft:
+            if isOpen {
+                Image(systemName: "record.circle")
+                    .foregroundStyle(Color.accentColor)
+                    .symbolEffect(.pulse)
+                    .help("Offen, nimmt die nächste Seite auf")
+            }
+        case .uploading, .processing:
+            ProgressView().controlSize(.small)
+        case .done(let note):
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help(note ?? "In Paperless")
+        case .failed(let message):
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red).help(message)
+        }
+    }
+}
+
+// MARK: - Bühne mit großer Seite
+
+struct Stage: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var scanner: ScannerService
+    let document: ScanDocument?
+    @Binding var selectedPageID: UUID?
+    @State private var askDeletePage = false
+
+    private var page: ScanPage? {
+        guard let document else { return nil }
+        return document.pages.first { $0.id == selectedPageID } ?? document.pages.last
+    }
+
+    private var editable: Bool { document?.state.isEditable ?? false }
+
+    /// Darunter wird die Mitte unbrauchbar; Seitenleiste und Inspektor geben vorher nach.
+    static let minimumWidth: CGFloat = 360
+
+    var body: some View {
+        ZStack {
+            backdrop
+                .backgroundExtensionEffect()
+                .ignoresSafeArea()
+
+            VStack(spacing: 18) {
+                ScanActions(model: model, scanner: scanner)
+                if let document, let page {
+                    bigPage(page)
+                    pageControls(document, page: page)
+                    Filmstrip(model: model, document: document, selectedPageID: page.id,
+                              onSelect: { selectedPageID = $0 })
+                } else {
+                    Spacer()
+                    emptyState
+                    Spacer()
+                }
+                KeyHints()
+            }
+            .padding(24)
+        }
+        .overlay(alignment: .top) {
+            VStack(spacing: 8) {
+                scanBanner
+                if let message = model.errorMessage {
+                    ErrorToast(message: message, color: .red) { model.errorMessage = nil }
+                }
+            }
+            .padding(.top, 104) // unter den Scan-Knöpfen
+            .environment(\.colorScheme, .dark)
+            .animation(.smooth(duration: 0.25), value: model.errorMessage)
+            .animation(.smooth(duration: 0.25), value: scanner.state)
+        }
+        .environment(\.colorScheme, .dark)
+        .animation(.smooth(duration: 0.25), value: page?.id)
+        .confirmationDialog("Seite löschen?", isPresented: $askDeletePage) {
+            Button("Löschen", role: .destructive) {
+                if let page { model.change { $0.removePage(page.id) } }
+                selectedPageID = nil
+            }
+        }
+    }
+
+    private var backdrop: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.11, green: 0.13, blue: 0.22),
+                                    Color(red: 0.03, green: 0.04, blue: 0.08)],
+                           startPoint: .top, endPoint: .bottom)
+            if let page {
+                // Die Seite selbst, stark verwischt, färbt den Raum ein.
+                PageImage(url: model.imageURL(page), rotation: page.rotation, maxPixels: 200)
+                    .scaleEffect(1.6)
+                    .blur(radius: 70)
+                    .opacity(0.35)
+            }
+            RadialGradient(colors: [Color.accentColor.opacity(0.25), .clear],
+                           center: .top, startRadius: 0, endRadius: 600)
+        }
+    }
+
+    private func bigPage(_ page: ScanPage) -> some View {
+        StampedPage(model: model, page: page, editable: editable)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .id(page.id)
+            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+    }
+
+    private func pageControls(_ document: ScanDocument, page: ScanPage) -> some View {
+        let index = document.pages.firstIndex { $0.id == page.id } ?? 0
+        // Breit: Symbol und Text. Schmal: nur Symbole, Text als Tooltip.
+        return ViewThatFits(in: .horizontal) {
+            pageControlRow(document, page: page, index: index, compact: false)
+            pageControlRow(document, page: page, index: index, compact: true)
+        }
+    }
+
+    private func pageControlRow(_ document: ScanDocument, page: ScanPage, index: Int, compact: Bool) -> some View {
+        GlassEffectContainer(spacing: 10) {
+            HStack(spacing: 10) {
+                Text(compact ? "\(index + 1)/\(document.pages.count)" : "Seite \(index + 1) von \(document.pages.count)")
+                    .font(.callout.monospacedDigit())
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .glassEffect()
+                Button { model.change { $0.rotatePage(page.id) } } label: {
+                    Label("Drehen", systemImage: "rotate.right")
+                }
+                .help("Drehen")
+                if index > 0 {
+                    Button { model.change { $0.split(before: page.id) } } label: {
+                        Label("Ab hier neues Dokument", systemImage: "scissors")
+                    }
+                    .help("Hier trennen: Ab dieser Seite beginnt ein neues Dokument")
+                }
+                Button(role: .destructive) { askDeletePage = true } label: {
+                    Label("Seite löschen", systemImage: "trash")
+                }
+                .help("Seite löschen")
+            }
+            .labelStyle(CompactLabelStyle(compact: compact))
+            .lineLimit(1)
+            .fixedSize()
+            .buttonStyle(.glass)
+            .disabled(!editable)
+        }
+    }
+
+    /// Ohne Dokument: Einstieg ins Scannen. Bei einem leeren Dokument: Hinweis,
+    /// wie es befüllt wird.
+    private var emptyState: some View {
+        let emptyDocument = document.flatMap { $0.state.isEditable ? $0 : nil }
+        return VStack(spacing: 14) {
+            Image(systemName: emptyDocument == nil ? "doc.viewfinder" : "doc.badge.plus")
+                .font(.system(size: 64, weight: .light))
+                .symbolEffect(.pulse, isActive: scanner.isBusy)
+            Text(emptyDocument == nil ? "Bereit zum Scannen" : "Leeres Dokument")
+                .font(.largeTitle.bold())
+            Text(scanner.usesFlatbed ? "Vorlage auf die Glasplatte legen und die Leertaste drücken."
+                 : model.autoScan ? "Blatt in den Einzug legen, der Scan startet von selbst."
+                 : "Blatt in den Einzug legen und die Leertaste drücken.")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+            if emptyDocument != nil {
+                Text("Oder Seiten eines anderen Dokuments links auf dieses Dokument ziehen.")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
+            Button {
+                endTextEditing()
+                // Ein leeres Dokument zuerst öffnen, damit die Seite dort landet.
+                if let emptyDocument { model.change { $0.reopen(emptyDocument.id) } }
+                model.scanNextPage()
+            } label: {
+                Label("Seite scannen", systemImage: "doc.viewfinder")
+                    .padding(.horizontal, 10)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.extraLarge)
+            .disabled(scanner.selected == nil || scanner.isBusy)
+            .padding(.top, 6)
+        }
+        .padding(44)
+        .glassEffect(in: .rect(cornerRadius: 34))
+        .multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder private var scanBanner: some View {
+        switch scanner.state {
+        case .connecting, .scanning:
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text(scanner.state == .scanning ? "Scannt …" : "Verbinde mit Scanner …")
+                Button("Abbrechen") { scanner.cancel() }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .glassEffect()
+            .transition(.move(edge: .top).combined(with: .opacity))
+        case .problem(let message):
+            ErrorToast(message: message, color: .orange) { scanner.dismissProblem() }
+        default:
+            EmptyView()
+        }
+    }
+}
+
+/// Fehlermeldung als Glasstreifen: verschwindet nach 8 Sekunden von selbst
+/// oder per Klick. Solange die Maus darüber ist, bleibt sie stehen.
+struct ErrorToast: View {
+    let message: String
+    let color: Color
+    let onClose: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(color)
+            Text(message)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            Button(action: onClose) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Meldung schließen")
+        }
+        .font(.body.weight(.medium))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: 560)
+        .glassEffect(.regular.tint(color.opacity(0.25)), in: .rect(cornerRadius: 16))
+        .onHover { isHovering = $0 }
+        .task(id: "\(message)|\(isHovering)") {
+            guard !isHovering else { return }
+            try? await Task.sleep(for: .seconds(8))
+            if !Task.isCancelled { onClose() }
+        }
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
+}
+
+/// Seiten des Dokuments als Glasstreifen: anklicken zeigt groß, ziehen verschiebt.
+struct Filmstrip: View {
+    @ObservedObject var model: AppModel
+    let document: ScanDocument
+    let selectedPageID: UUID
+    let onSelect: (UUID) -> Void
+
+    private var editable: Bool { document.state.isEditable }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Array(document.pages.enumerated()), id: \.element.id) { index, page in
+                        thumbnail(page, number: index + 1)
+                            .id(page.id)
+                    }
+                }
+                .padding(12)
+            }
+            .onChange(of: selectedPageID) { _, id in withAnimation { proxy.scrollTo(id) } }
+            .onAppear { proxy.scrollTo(selectedPageID) }
+        }
+        .frame(height: 112)
+        .frame(maxWidth: CGFloat(document.pages.count) * 92 + 24)
+        .glassEffect(in: .rect(cornerRadius: 22))
+        .dropDestination(for: String.self) { items, _ in drop(items, before: nil) }
+    }
+
+    private func thumbnail(_ page: ScanPage, number: Int) -> some View {
+        let isSelected = page.id == selectedPageID
+        return PageImage(url: model.imageURL(page), rotation: page.rotation, maxPixels: 300)
+            .frame(width: 82, height: 82)
+            .overlay(alignment: .bottomTrailing) {
+                Text("\(number)")
+                    .font(.caption2.bold().monospacedDigit())
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(.black.opacity(0.55)))
+                    .foregroundStyle(.white)
+                    .padding(3)
+            }
+            .padding(3)
+            .overlay(RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2.5))
+            .contentShape(Rectangle())
+            .onTapGesture { onSelect(page.id) }
+            .draggable(page.id.uuidString)
+            .dropDestination(for: String.self) { items, _ in drop(items, before: page.id) }
+            .help("Anklicken: groß ansehen. Ziehen: verschieben, auch auf ein Dokument links.")
+    }
+
+    private func drop(_ items: [String], before target: UUID?) -> Bool {
+        guard editable, let first = items.first, let id = UUID(uuidString: first) else { return false }
+        model.change { $0.movePage(id, to: document.id, before: target) }
+        return true
+    }
+}
+
+/// Die drei Scan-Aktionen groß über der Seite, die Taste jeweils darunter.
+struct ScanActions: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var scanner: ScannerService
+
+    private var cannotScan: Bool { scanner.selected == nil || scanner.isBusy }
+
+    var body: some View {
+        // Breit: Symbol, Text und Taste. Schmal: kürzere Texte. Ganz schmal: nur Symbole.
+        ViewThatFits(in: .horizontal) {
+            row(.full)
+            row(.short)
+            row(.iconOnly)
+        }
+    }
+
+    enum Size { case full, short, iconOnly }
+
+    private func row(_ size: Size) -> some View {
+        GlassEffectContainer(spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                action("Seite scannen",
+                       icon: "doc.viewfinder", key: "Leertaste", prominent: true, size: size,
+                       disabled: cannotScan, perform: model.scanNextPage)
+                action(size == .full ? "Neues Dokument scannen" : "Neues Dokument",
+                       icon: "plus.rectangle.on.rectangle", key: "N", size: size,
+                       disabled: cannotScan, perform: model.scanNewDocument)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func action(_ title: String, icon: String, key: String, prominent: Bool = false, size: Size,
+                        disabled: Bool, perform: @escaping @MainActor () -> Void) -> some View {
+        Group {
+            let button = Button {
+                endTextEditing()
+                perform()
+            } label: {
+                Label(title, systemImage: icon)
+                    .labelStyle(CompactLabelStyle(compact: size == .iconOnly))
+                    .font(.title3.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+            }
+            .help("\(title) (\(key))")
+            .controlSize(.extraLarge)
+            .disabled(disabled)
+            if prominent {
+                button.buttonStyle(.glassProminent)
+            } else {
+                button.buttonStyle(.glass)
+            }
+        }
+    }
+}
+
+/// Dezente Erinnerung an die Navigationstasten am unteren Rand der Bühne.
+struct KeyHints: View {
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 18) {
+                hint("↑ ↓", "Dokument wechseln")
+                hint("← →", "Seite wechseln")
+                hint("⇥", "nächstes Feld")
+            }
+            HStack(spacing: 12) {
+                hint("↑ ↓", "Dokument")
+                hint("← →", "Seite")
+            }
+            Color.clear.frame(height: 0) // zu schmal: Hinweise ausblenden
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+    }
+
+    private func hint(_ key: String, _ text: String) -> some View {
+        HStack(spacing: 6) {
+            Text(key)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .glassEffect(in: .rect(cornerRadius: 6))
+            Text(text)
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+}
+
+/// Zeigt Symbol und Text oder – wenn es eng wird – nur das Symbol.
+struct CompactLabelStyle: LabelStyle {
+    let compact: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if compact {
+            configuration.icon
+        } else {
+            HStack(spacing: 6) {
+                configuration.icon
+                configuration.title
+            }
+        }
+    }
+}
+
+// MARK: - Inspektor
+
+struct DocumentInspector: View {
+    @ObservedObject var model: AppModel
+    let document: ScanDocument
+    let number: Int
+    /// Die groß angezeigte Seite; dorthin setzt die Stempelpalette.
+    let pageID: UUID?
+    let pageNumber: Int?
+    @Binding var focus: FocusTarget?
+    /// Springt zum nächsten (true) oder vorigen Feld, auch in andere Dokumente.
+    let moveFocus: (FocusTarget, Bool) -> Void
+    /// Anzahl der Dokumente, die „Senden“ überträgt (alle noch nicht gesendeten).
+    let uploadCount: Int
+    let canUpload: Bool
+    let onUpload: () -> Void
+    let onDelete: () -> Void
+    /// Suchbegriff im aktiven Auswahlfeld; nil = noch nichts getippt.
+    @State private var query: String?
+    @State private var highlight = 0
+    /// Trefferliste sichtbar? Geht beim Tippen (oder ↑↓) auf, nach einer
+    /// Auswahl oder mit Esc wieder zu. Der Fokus bleibt davon unberührt.
+    @State private var listOpen = false
+    /// Zeiger über der Trefferliste: Ein Klick dort beendet die Eingabe nicht.
+    @State private var pointerInList = false
+
+    private var isOpen: Bool { model.batch.openDocumentID == document.id }
+    private var editable: Bool { document.state.isEditable }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                VStack(alignment: .leading, spacing: 18) {
+                    section("Titel") {
+                        KeyField(placeholder: "Titel (optional)", text: field(\.title),
+                                 isFocused: activeField == .title,
+                                 onFocus: { focus = target(.title) },
+                                 onEndEditing: { endEditing(.title) },
+                                 onCommand: { handle($0, in: .title) })
+                    }
+                    lookupSection(.correspondent, title: "Korrespondent")
+                    lookupSection(.documentType, title: "Dokumenttyp")
+                    lookupSection(.tags, title: "Tags")
+                }
+                .disabled(!editable)
+
+                section("Stempel") {
+                    StampPalette(model: model, pageID: pageID, pageNumber: pageNumber, editable: editable)
+                }
+
+                sendRow
+
+                if case .failed(let message) = document.state {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .textSelection(.enabled)
+                }
+                actions
+            }
+            .padding(20)
+            .inspectorCard()
+            .padding(12)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(headerTitle)
+                .font(.title.bold())
+                .lineLimit(3)
+            if headerTitle != "Dokument \(number)" {
+                Text("Dokument \(number)")
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+            }
+            badge
+        }
+    }
+
+    /// Eingegebener Titel, sonst „Dokument N“.
+    private var headerTitle: String {
+        let title = current.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? "Dokument \(number)" : title
+    }
+
+    @ViewBuilder private var badge: some View {
+        HStack(spacing: 6) {
+            switch document.state {
+            case .draft:
+                if isOpen {
+                    Image(systemName: "record.circle").symbolEffect(.pulse)
+                    Text("Offen, nimmt die nächste Seite auf")
+                } else {
+                    Text(document.pages.count == 1 ? "1 Seite" : "\(document.pages.count) Seiten")
+                }
+            case .uploading:
+                ProgressView().controlSize(.small)
+                Text("Wird hochgeladen …")
+            case .processing:
+                ProgressView().controlSize(.small)
+                Text("Paperless verarbeitet …")
+            case .done(let note):
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                Text("In Paperless").help(note ?? "")
+            case .failed:
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                Text("Nicht übertragen")
+            }
+        }
+        .font(.body.weight(.medium))
+        .foregroundStyle(isOpen ? Color.accentColor : .primary)
+    }
+
+    @ViewBuilder private var actions: some View {
+        if editable {
+            VStack(alignment: .leading, spacing: 8) {
+                if !isOpen {
+                    Button { model.change { $0.reopen(document.id) } } label: {
+                        Label("Hier weiterscannen", systemImage: "arrow.uturn.forward")
+                    }
+                }
+                if model.batch.canMergeWithPrevious(document.id) {
+                    Button { model.change { $0.mergeWithPrevious(document.id) } } label: {
+                        Label("Mit vorigem Dokument zusammenfügen", systemImage: "arrow.triangle.merge")
+                    }
+                }
+            }
+            .buttonStyle(.glass)
+        }
+    }
+
+    /// Senden (grün) mit Mülleimer (rot) daneben, direkt unter den Feldern.
+    private var sendRow: some View {
+        HStack(spacing: 10) {
+            Button(action: onUpload) {
+                Label(uploadCount == 1 ? "An Paperless senden" : "\(uploadCount) an Paperless senden",
+                      systemImage: "paperplane.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.green)
+            .controlSize(.large)
+            .disabled(!canUpload)
+            .help("Alle noch nicht gesendeten Dokumente an Paperless senden")
+
+            if editable {
+                Button(role: .destructive, action: onDelete) {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.red)
+                .controlSize(.large)
+                .help("Dokument löschen")
+            }
+        }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(.primary)
+            content()
+        }
+    }
+
+    // MARK: Auswahlfelder mit Suche
+
+    private func lookupSection(_ kind: MetaField, title: String) -> some View {
+        section(title) {
+            if kind == .tags { selectedTagChips }
+            KeyField(placeholder: kind == .tags ? "Tag suchen …" : "\(title) suchen …",
+                     text: Binding(get: { displayText(kind) }, set: {
+                         query = $0
+                         highlight = 0
+                         listOpen = true
+                     }),
+                     isFocused: activeField == kind,
+                     onFocus: {
+                         if activeField != kind { closeList() }
+                         focus = target(kind)
+                     },
+                     onEndEditing: { endEditing(kind) },
+                     onCommand: { handle($0, in: kind) })
+                .help(selectedNames(kind).joined(separator: ", "))
+            if activeField == kind && listOpen {
+                SuggestionList(matches: matches(kind), selected: selectedIDs(kind),
+                               highlight: highlight, hint: hint(kind),
+                               onChoose: { choose($0, in: kind) })
+                    .onHover { pointerInList = $0 }
+            }
+        }
+    }
+
+    @ViewBuilder private var selectedTagChips: some View {
+        let selected = model.lookups.tags.filter { current.tagIDs.contains($0.id) }
+        if !selected.isEmpty {
+            FlowLayout(spacing: 5) {
+                ForEach(selected) { tag in
+                    HStack(spacing: 4) {
+                        Text(tag.name)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.8))
+                    }
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Color.accentColor))
+                    .contentShape(Capsule())
+                    .onTapGesture { setTag(tag.id, on: false) }
+                    .help("Tag entfernen")
+                }
+            }
+        }
+    }
+
+    private var current: ScanDocument { model.batch.document(document.id) ?? document }
+
+    private var activeField: MetaField? {
+        guard let focus, focus.document == document.id else { return nil }
+        return focus.field
+    }
+
+    private func target(_ kind: MetaField) -> FocusTarget {
+        FocusTarget(document: document.id, field: kind)
+    }
+
+    private func items(_ kind: MetaField) -> [NamedItem] {
+        switch kind {
+        case .title: return []
+        case .correspondent: return model.lookups.correspondents
+        case .documentType: return model.lookups.documentTypes
+        case .tags: return model.lookups.tags
+        }
+    }
+
+    private func selectedIDs(_ kind: MetaField) -> Set<Int> {
+        switch kind {
+        case .title: return []
+        case .correspondent: return current.correspondentID.map { [$0] } ?? []
+        case .documentType: return current.documentTypeID.map { [$0] } ?? []
+        case .tags: return current.tagIDs
+        }
+    }
+
+    private func selectedNames(_ kind: MetaField) -> [String] {
+        let ids = selectedIDs(kind)
+        return items(kind).filter { ids.contains($0.id) }.map(\.name)
+    }
+
+    /// Ohne eigene Eingabe zeigt ein Einzelfeld den gewählten Namen. Das
+    /// Tag-Feld ist nur Suchfeld, die gewählten Tags stehen darüber.
+    private func displayText(_ kind: MetaField) -> String {
+        if activeField == kind, let query { return query }
+        if kind == .tags { return "" }
+        return selectedNames(kind).joined(separator: ", ")
+    }
+
+    private func matches(_ kind: MetaField) -> [NamedItem] {
+        LookupSearch.matches(in: items(kind), term: query ?? "", selected: selectedIDs(kind))
+    }
+
+    private func hint(_ kind: MetaField) -> String {
+        kind == .tags
+            ? "↑↓ wählen · ↩ an/aus · ⌫ letzten entfernen · ⎋ schließen · ⇥ weiter"
+            : "↑↓ wählen · ↩ übernehmen · Text löschen = keine Auswahl · ⎋ schließen · ⇥ weiter"
+    }
+
+    private func handle(_ command: FieldCommand, in kind: MetaField) -> Bool {
+        switch command {
+        case .tab, .backtab:
+            commit(kind)
+            moveFocus(target(kind), command == .tab)
+            return true
+        case .escape:
+            // Offene Liste: nur schließen, Fokus bleibt im Feld.
+            // Erst ein weiteres Esc verlässt das Feld (Scan-Tasten greifen wieder).
+            if kind != .title && listOpen {
+                closeList()
+                return true
+            }
+            closeList()
+            focus = nil
+            endTextEditing()
+            return true
+        case .enter:
+            if kind == .title {
+                focus = nil
+                endTextEditing()
+            } else if !listOpen {
+                // Liste zu: Enter tut nichts, die Auswahl bleibt.
+            } else if kind == .tags {
+                let list = matches(kind)
+                if list.indices.contains(highlight) { toggleTag(list[highlight].id) }
+                closeList()
+            } else {
+                commit(kind)
+            }
+            return true
+        case .up, .down:
+            guard kind != .title else { return false }
+            if !listOpen {
+                // Ohne Eingabe öffnen die Pfeiltasten die Liste zum Blättern.
+                listOpen = true
+                highlight = 0
+                return true
+            }
+            let count = matches(kind).count
+            guard count > 0 else { return true }
+            highlight = command == .down ? min(highlight + 1, count - 1) : max(highlight - 1, 0)
+            return true
+        case .deleteOnEmpty:
+            guard kind == .tags,
+                  let last = model.lookups.tags.last(where: { current.tagIDs.contains($0.id) }) else { return false }
+            setTag(last.id, on: false)
+            return true
+        }
+    }
+
+    /// Übernimmt den Suchbegriff: markierter Treffer wird gewählt, ein
+    /// geleertes Einzelfeld hebt die Auswahl auf. Ohne Eingabe bleibt alles.
+    private func commit(_ kind: MetaField) {
+        guard kind != .title, listOpen || query != nil else { return }
+        let isEmpty = query.map { $0.trimmingCharacters(in: .whitespaces).isEmpty } ?? false
+        let list = matches(kind)
+        let hit = list.indices.contains(highlight) ? list[highlight] : nil
+        switch kind {
+        case .title:
+            break
+        case .correspondent:
+            if isEmpty { setValue(\.correspondentID, nil) } else if let hit { setValue(\.correspondentID, hit.id) }
+        case .documentType:
+            if isEmpty { setValue(\.documentTypeID, nil) } else if let hit { setValue(\.documentTypeID, hit.id) }
+        case .tags:
+            if !isEmpty, let hit { setTag(hit.id, on: true) }
+        }
+        closeList()
+    }
+
+    private func closeList() {
+        query = nil
+        highlight = 0
+        listOpen = false
+        pointerInList = false
+    }
+
+    private func choose(_ item: NamedItem, in kind: MetaField) {
+        switch kind {
+        case .title: break
+        case .correspondent: setValue(\.correspondentID, item.id)
+        case .documentType: setValue(\.documentTypeID, item.id)
+        case .tags: toggleTag(item.id)
+        }
+        closeList()
+        // Nach dem Klick in die Liste weiter im Feld bleiben, damit Tab funktioniert.
+        focus = target(kind)
+    }
+
+    private func endEditing(_ kind: MetaField) {
+        // Beim Wechsel per Tab ist der Fokus schon weiter; nur bei Klick
+        // ins Leere den getippten Begriff übernehmen und Fokus freigeben.
+        guard activeField == kind else { return }
+        // Klick in die Trefferliste: Die Auswahl übernimmt choose(), Fokus bleibt.
+        if pointerInList { return }
+        commit(kind)
+        focus = nil
+    }
+
+    private func setValue(_ path: WritableKeyPath<ScanDocument, Int?>, _ value: Int?) {
+        model.change { batch in batch.edit(document.id) { $0[keyPath: path] = value } }
+    }
+
+    private func toggleTag(_ id: Int) {
+        setTag(id, on: !current.tagIDs.contains(id))
+    }
+
+    private func setTag(_ id: Int, on: Bool) {
+        model.change { batch in
+            batch.edit(document.id) { doc in
+                if on { doc.tagIDs.insert(id) } else { doc.tagIDs.remove(id) }
+            }
+        }
+    }
+
+    private func field<Value>(_ path: WritableKeyPath<ScanDocument, Value>) -> Binding<Value> {
+        Binding(get: { current[keyPath: path] }, set: { value in
+            model.change { batch in batch.edit(document.id) { $0[keyPath: path] = value } }
+        })
+    }
+}
+
+// MARK: - Hilfsansichten
+
+extension View {
+    /// Helle, deutlich abgesetzte Fläche für Inhalte im Inspektor.
+    func inspectorCard() -> some View {
+        background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+                .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08))
+        )
+    }
+}
+
+/// Bricht Elemente in mehrere Zeilen um, z. B. die gewählten Tags.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var row = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = row.indices.isEmpty ? size.width : row.width + spacing + size.width
+            if needed > width, !row.indices.isEmpty {
+                rows.append(row)
+                row = Row()
+            }
+            row.width = row.indices.isEmpty ? size.width : row.width + spacing + size.width
+            row.height = max(row.height, size.height)
+            row.indices.append(index)
+        }
+        if !row.indices.isEmpty { rows.append(row) }
+        return rows
+    }
+}
+
+struct PageImage: View {
+    let url: URL?
+    let rotation: Int
+    let maxPixels: Int
+    @State private var image: NSImage?
+
+    var body: some View {
+        GeometryReader { geometry in
+            // Quadratischer Rahmen, damit das Bild auch gedreht hineinpasst.
+            let side = min(geometry.size.width, geometry.size.height)
+            Group {
+                if let image {
+                    Image(nsImage: image).resizable().scaledToFit()
+                        .shadow(radius: 1.5)
+                        .rotationEffect(.degrees(Double(rotation)))
+                } else {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            .frame(width: side, height: side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .contentShape(Rectangle())
+        .task(id: url) {
+            if let url { image = await Thumbnails.image(for: url, maxPixels: maxPixels) }
+        }
+    }
+}
+
+/// Übersicht aller Tastenkürzel und Abläufe, erreichbar über das „?“ in der Symbolleiste.
+struct HelpView: View {
+    private let sections: [(String, [(String, String)])] = [
+        ("Scannen", [
+            ("Leertaste", "Seite scannen – ins aktuelle Dokument"),
+            ("N", "Neues Dokument beginnen und gleich scannen"),
+            ("Blatt einlegen", "Scannt automatisch ins aktuelle Dokument (abschaltbar in den Einstellungen)"),
+        ]),
+        ("Navigieren", [
+            ("↑ ↓", "Vorheriges / nächstes Dokument"),
+            ("← →", "Vorherige / nächste Seite"),
+            ("⇥", "Nächstes Feld: Titel → Korrespondent → Dokumenttyp → Tags → nächstes Dokument"),
+            ("⇧⇥", "Vorheriges Feld"),
+        ]),
+        ("Auswahlfelder", [
+            ("Tippen", "Suchen"),
+            ("↑ ↓", "Treffer wählen"),
+            ("↩", "Übernehmen (bei Tags: an/aus)"),
+            ("⌫", "Bei leerem Feld letzten Tag entfernen"),
+            ("esc", "Suche abbrechen"),
+        ]),
+        ("Dokumente", [
+            ("⌘N", "Leeres Dokument anlegen – das nächste Blatt landet darin"),
+            ("⌘O", "PDFs oder Bilder importieren (auch per Drag & Drop)"),
+            ("Hochladen", "Ein Dokument ist fertig, sobald es an Paperless gesendet wird"),
+        ]),
+        ("Stempel", [
+            ("Klick", "Stempel aus der Palette rechts an seine Standardposition setzen"),
+            ("Ziehen", "Stempel auf die Seite ziehen oder dort verschieben"),
+            ("Rechtsklick", "Stempel entfernen"),
+        ]),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Bedienung").font(.title2.bold())
+            ForEach(sections, id: \.0) { section in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(section.0).font(.headline)
+                    Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 6) {
+                        ForEach(section.1, id: \.1) { row in
+                            GridRow {
+                                Text(row.0)
+                                    .font(.callout.weight(.semibold))
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 2)
+                                    .background(.quaternary, in: .rect(cornerRadius: 6))
+                                Text(row.1)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+    }
+}

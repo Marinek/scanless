@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+Scanless.app/
+ScanStapel.app/
+*.zip
+.DS_Store

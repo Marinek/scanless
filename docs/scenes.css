@@ -1,0 +1,64 @@
+/* Nachgestellte App-Oberfläche, feste Bühne von 1200 × 810 px. */
+.sl-stage { position: absolute; left: 0; top: 0; width: 1200px; height: 810px; transform-origin: 0 0; font: 14px/1.35 -apple-system, "SF Pro Text", Inter, system-ui, sans-serif; color: #1d1d1f; text-align: left; user-select: none; -webkit-font-smoothing: antialiased; }
+.sl-stage * { box-sizing: border-box; margin: 0; }
+.sl-stage .i { width: 1.25em; height: 1.25em; flex: none; vertical-align: -.25em; }
+.sl-win { position: absolute; inset: 0 0 auto; height: 750px; border-radius: 22px; overflow: hidden; display: flex; background: #eceeee; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 34px 80px rgba(0,0,0,.42); }
+.sl-side { width: 250px; padding: 14px 12px; display: flex; flex-direction: column; background: #eef0f0; }
+.sl-lights { display: flex; align-items: center; gap: 8px; height: 24px; margin: 2px 6px 18px; }
+.sl-lights i { width: 13px; height: 13px; border-radius: 50%; background: #ff5f57; }
+.sl-lights i:nth-child(2) { background: #febc2e; } .sl-lights i:nth-child(3) { background: #28c840; }
+.sl-lights b { font-size: 17px; font-weight: 600; margin-left: 10px; }
+.sl-rows { flex: 1; overflow: hidden; }
+.sl-stage .row { display: flex; align-items: center; gap: 11px; padding: 0 10px; height: 66px; border-radius: 12px; overflow: hidden; }
+.sl-stage .row.sel { background: #d5dbdf; }
+.sl-stage .row .th { width: 36px; height: 51px; flex: none; box-shadow: 0 1px 4px rgba(0,0,0,.28); }
+.sl-stage .row .tx { flex: 1; min-width: 0; } .sl-stage .row b { display: block; font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-stage .row small { font-size: 13px; color: #6a6f73; white-space: nowrap; } .sl-stage .row > .i { width: 20px; height: 20px; }
+.sl-stage svg { display: block; } .sl-stage .th svg, .sl-stage .tn svg, .sl-page svg { width: 100%; height: 100%; }
+.sl-foot span { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px; margin-top: 8px; border-radius: 18px; background: #fbfcfc; box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 1px 4px rgba(0,0,0,.09); font-weight: 500; }
+.sl-foot em { display: block; font-style: normal; color: #6a6f73; padding: 12px 6px 2px; }
+.sl-mid { position: relative; width: 660px; color: #fff; background: radial-gradient(520px 340px at 50% 0, rgba(10,122,255,.26), transparent), linear-gradient(#1c2138, #080a14); }
+.sl-status { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 15px; border-radius: 15px; background: rgba(255,255,255,.13); white-space: nowrap; }
+.sl-status i { width: 8px; height: 8px; border-radius: 50%; background: #30d158; } .sl-status.busy i { background: #d6ff3f; }
+.sl-acts { position: absolute; top: 60px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+.sl-btn { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 19px; border-radius: 21px; background: rgba(255,255,255,.15); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); font-size: 16px; font-weight: 600; }
+.sl-btn.pri { background: #0a7aff; }
+.sl-page { position: absolute; left: 195px; top: 122px; width: 269px; height: 380px; }
+.sl-page .under, .sl-page .over { position: absolute; inset: 0; } .sl-page .over { filter: drop-shadow(0 12px 26px rgba(0,0,0,.5)); }
+.sl-page .beam { position: absolute; left: -46px; right: -46px; height: 7px; margin-top: -4px; border-radius: 4px; background: #d6ff3f; box-shadow: 0 0 34px 9px rgba(214,255,63,.55); }
+.sl-page .stamps > div { position: absolute; }
+.sl-ctl { position: absolute; top: 518px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+.sl-ctl span { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 16px; background: rgba(255,255,255,.14); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+.sl-strip { position: absolute; top: 563px; left: 50%; transform: translateX(-50%); display: flex; gap: 9px; padding: 9px 13px; border-radius: 20px; background: rgba(255,255,255,.11); }
+.sl-stage .tn { position: relative; width: 62px; height: 78px; padding: 3px 5px; border-radius: 8px; overflow: hidden; } .sl-stage .tn.sel { box-shadow: inset 0 0 0 2.5px #3b95ff; }
+.sl-stage .tn u { position: absolute; right: 6px; bottom: 5px; padding: 0 6px; border-radius: 8px; background: rgba(0,0,0,.62); font-size: 11px; font-weight: 700; text-decoration: none; }
+.sl-hints { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.62); font-size: 13px; } .sl-hints b { color: #fff; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,.14); margin-left: 14px; }
+.sl-insp { width: 290px; padding: 12px; background: #e9ebeb; }
+.sl-insp .card { height: 100%; padding: 18px; border-radius: 18px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.13); overflow: hidden; }
+.card h4 { font-size: 23px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+.card .bd { display: flex; align-items: center; gap: 6px; margin: 6px 0 14px; font-weight: 500; font-size: 13.5px; } .card .blue { color: #0a6be0; }
+.card label { display: block; font-weight: 600; margin: 12px 0 5px; }
+.card .f { position: relative; height: 32px; line-height: 30px; padding: 0 10px; border: 1px solid #cdd1d3; border-radius: 8px; white-space: nowrap; overflow: hidden; } .card .ph { color: #777d81; }
+.card .f.on { border-color: #0a7aff; box-shadow: 0 0 0 3px rgba(10,122,255,.25); } .card .caret { display: inline-block; width: 2px; height: 16px; margin-left: 1px; vertical-align: -3px; background: #0a7aff; }
+.card .f.ph .caret { position: absolute; left: 9px; top: 7px; }
+.card .sug { margin-top: 5px; padding: 4px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(0,0,0,.1), 0 8px 20px rgba(0,0,0,.16); } .card .sug div { padding: 5px 9px; border-radius: 6px; } .card .sug .hi { background: #0a7aff; color: #fff; }
+.card .chips { margin-bottom: 6px; } .card .chips i { display: inline-block; font-style: normal; font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 12px; background: #dbe9fd; color: #0a4fa8; }
+.card .go { display: flex; gap: 9px; margin-top: 20px; } .card .go span { display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-radius: 19px; color: #fff; font-weight: 600; background: #1f8f3c; flex: 1; font-size: 13.5px; white-space: nowrap; } .card .go .del { flex: 0 0 46px; background: #d9342b; } .card .go .off { background: #aeb8b1; }
+.card .mg { display: flex; align-items: center; gap: 7px; margin-top: 12px; padding: 7px 12px; border-radius: 16px; background: #e6eaec; font-size: 13px; font-weight: 500; line-height: 1.25; }
+.card .tile { height: 88px; display: grid; place-items: center; border-radius: 10px; border: 1px solid #dcdfe0; } .card small { display: block; margin: 4px 4px 8px; color: #666c70; font-weight: 500; } .card .hint { font-size: 12.5px; color: #666c70; }
+.st { font-family: Inter, -apple-system, sans-serif; font-weight: 700; text-align: center; white-space: nowrap; line-height: 1.2; }
+.st-in { color: #1d55c4; border: 1.6px solid; border-radius: 7px; padding: 3px 9px; font-size: 11px; }
+.st-paid { color: #cc2b22; border: 4px double; padding: 2px 8px; font-size: 12px; }
+.st-asn { display: flex; align-items: center; gap: 5px; font-size: 6.5px; font-weight: 400; text-align: left; color: #000; background: #fff; padding: 2px; } .st-asn svg { width: 29px !important; height: 29px !important; } .st-asn b { display: block; font-size: 10px; }
+.tile .st { transform: scale(1.45); } .tile .st-asn { transform: scale(1.9); }
+.sl-float { position: absolute; left: 0; top: 0; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+.sl-under { position: absolute; left: 580px; bottom: 0; }
+.sl-stage .keys { position: absolute; bottom: 0; left: 0; transform: translateX(-50%); display: flex; gap: 22px; }
+.sl-stage .key { text-align: center; } .sl-stage .key b { display: grid; place-items: center; height: 66px; min-width: 92px; padding: 0 22px; border-radius: 14px; background: #fbf8ef; color: #0b2b27; font: 700 24px/1 Inter, -apple-system, sans-serif; } .sl-stage .key.wide b { width: 330px; }
+.sl-stage .key span { display: inline-block; margin-top: 14px; white-space: nowrap; padding: 2px 11px; border-radius: 12px; background: #08302c; color: #fbf8ef; font-weight: 600; font-size: 14px; }
+.sl-stage .dev { position: absolute; bottom: 0; left: 0; width: 460px; height: 330px; transform: translateX(-50%); overflow: hidden; }
+.sl-stage .dev .sheet { position: absolute; left: 50%; top: 190px; width: 210px; height: 297px; box-shadow: 0 8px 26px rgba(0,0,0,.45); clip-path: none; }
+.sl-stage .dev .slot { position: absolute; left: 40px; right: 40px; bottom: 74px; height: 9px; border-radius: 5px; background: #0b0f10; }
+.sl-stage .dev .body { position: absolute; left: 10px; right: 10px; bottom: 0; height: 80px; border-radius: 16px 16px 22px 22px; background: linear-gradient(#f4f5f3, #c9cdca); box-shadow: 0 16px 30px rgba(0,0,0,.4); }
+.sl-stage .dev .body i { position: absolute; right: 26px; top: 34px; width: 12px; height: 12px; border-radius: 50%; } .sl-stage .dev .body b { position: absolute; left: 26px; right: 90px; top: 37px; height: 6px; border-radius: 3px; background: #a9afac; }
+.sl-cur { position: absolute; left: -5px; top: -3px; width: 30px; height: 30px; transform-origin: 6px 4px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }

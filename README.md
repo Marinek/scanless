@@ -1,0 +1,76 @@
+# Scanless
+
+Scannt am Mac direkt nach Paperless-ngx. Beim Scannen legst du fest, was zusammengehört.
+
+[![Scanless: Titel, Korrespondent und Tags vergeben, dann an Paperless senden](docs/assets/poster.jpg)](https://marinek.github.io/scanless/)
+
+**[Website mit Film](https://marinek.github.io/scanless/)** · **[Aktuelle Version laden](https://github.com/Marinek/scanless/releases/latest/download/Scanless.zip)** (macOS 26, Apple Silicon)
+
+Die App ist noch nicht von Apple beglaubigt. Beim ersten Start blockiert macOS sie deshalb: Systemeinstellungen ›
+Datenschutz & Sicherheit öffnen und bei Scanless auf „Dennoch öffnen“ klicken.
+
+Scanless ist ein unabhängiges Projekt und gehört nicht zu Paperless-ngx oder Epson.
+
+## Bauen und starten
+
+Voraussetzung: macOS 26 oder neuer und Xcode aus dem App Store. Die Command Line Tools allein reichen nicht:
+Ihnen fehlt das Makro-Plugin für SwiftUI, der Build bricht dann mit `SwiftUIMacros not found` ab.
+`build.sh` sucht Xcode selbst, auch wenn `xcode-select` auf die Command Line Tools zeigt. Für `swift build` und
+`swift test` von Hand stellst du einmalig um: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
+
+    ./build.sh
+    open Scanless.app
+
+Beim ersten Start in den Einstellungen (⌘,) den API-Token eintragen und „Speichern und testen“ drücken.
+Der Token liegt in `~/Library/Application Support/ScanStapel/paperless-token`, lesbar nur für dein Benutzerkonto.
+Voreingestellt ist `http://localhost:8000`. Hat dein Docker-Container einen anderen Port, passe die Adresse an.
+
+Nach jedem neuen Bauen kann macOS erneut nach dem lokalen Netzwerk fragen,
+weil die App nur lokal signiert ist.
+
+## Bedienung
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste | nächste Seite, gleiches Dokument |
+| N | neues Dokument beginnen und gleich scannen |
+| Blatt einlegen | scannt ins aktuelle Dokument (nur Einzug, abschaltbar in den Einstellungen) |
+| ⌘N | leeres Dokument anlegen; das nächste Blatt landet darin |
+| ↑ ↓ | vorheriges / nächstes Dokument |
+| ← → | vorherige / nächste Seite im Dokument |
+| ⌘O | PDFs oder Bilder importieren, jede Datei wird ein eigenes Dokument (geht auch per Drag and drop in die Liste links) |
+
+Nachträglich: Schere = trennen, „Zusammenfügen“ = an das Dokument darüber hängen,
+Seiten lassen sich per Drag and drop verschieben. „Hier weiterscannen“ öffnet ein früheres Dokument wieder.
+
+## Stempel
+
+Rechts im Inspektor steht die Stempelpalette. Anklicken setzt einen Stempel an seine Standardposition auf der
+groß angezeigten Seite, Ziehen legt ihn genau dort ab. Auf der Seite lässt er sich mit der Maus verschieben,
+Rechtsklick entfernt ihn. Den Text eines gesetzten Stempels (z. B. ein anderes Eingangsdatum) änderst du im Inspektor.
+
+Die Palette richtest du in den Einstellungen (⌘,) unter „Stempel“ ein: Text mit Platzhaltern (`{datum}`, `{uhrzeit}`, `{jahr}`, `{dokumenttyp}`),
+Farbe, Schriftgröße, Rahmen (keiner, einfach, doppelt, abgerundet), Strichstärke, Innenabstand, Neigung,
+Standardposition und Abstand vom Rand. Vorbelegt sind Eingang, Bezahlt, Erledigt, Gebucht, Kopie und ein ASN-Etikett.
+
+**ASN-Etikett**: QR-Code plus fortlaufende Nummer (z. B. `ASN00042`), darunter der Dokumenttyp (Platzhalter `{dokumenttyp}`, zieht bei Änderung nach) und das Tagesdatum. Die Nummer wird beim Verbinden mit
+Paperless abgeglichen, damit keine doppelt vergeben wird, und beim Senden als Archivnummer mitgeschickt.
+
+Stempel kommen erst beim Senden ins PDF, als Bild über der Seite. Die gescannten Bilder bleiben unverändert.
+
+## Scanner-Einstellungen (⌘,)
+
+- **Papier**: Automatisch erkennen (nutzt die Zuschnitt-Funktion des Treibers, falls vorhanden, sonst A4), A4, A5, A6 oder volle Scanfläche. Gilt für Einzug und Glasplatte.
+- **Quelle**: Automatisch, Einzug oder Glasplatte. Erscheint nur, wenn der Scanner beides hat; das weiß die App erst nach der ersten Verbindung. Automatisch nimmt den Einzug, falls vorhanden. Hat der Scanner die gewählte Quelle nicht, gilt Automatisch.
+- **Beidseitig scannen**: erscheint nur, wenn der Einzug Duplex kann; standardmäßig aus. Vorder- und Rückseite kommen in der gelieferten Reihenfolge ins selbe Dokument, leere Rückseiten bleiben erhalten.
+- **Scannen, sobald ein Blatt eingelegt wird**: wirkt nur beim Einzug. Auf der Glasplatte startet jeder Scan mit der Leertaste.
+
+Quelle und Beidseitig werden pro Scanner gespeichert.
+
+Nicht gesendete Seiten bleiben nach einem Neustart erhalten (`~/Library/Application Support/ScanStapel`).
+
+## Aufbau
+
+- `Sources/ScanCore`: Stapel-Logik und Paperless-API, ohne Mac-Frameworks. Tests: `swift test` (braucht Xcode)
+- `Sources/ScanStapel`: Scanner (ImageCaptureCore), PDF, Oberfläche (SwiftUI)
+- `docs`: Website mit Film und animierten Szenen (GitHub Pages)
