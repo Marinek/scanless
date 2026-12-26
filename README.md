@@ -103,3 +103,8 @@ Einmalig nötig: im Repo unter Settings › Pages als Quelle „GitHub Actions�
 ## Film
 
 Sprecherin: computergenerierte Stimme, [Supertonic 3](https://github.com/supertone-inc/supertonic) von Supertone (OpenRAIL-M). Musik: eigens für den Film erzeugt.
+
+## Lizenz
+
+Scanless steht unter der [MIT-Lizenz](LICENSE): kostenlos nutzen, ändern und weitergeben, auch kommerziell, solange der Lizenzhinweis erhalten bleibt.
+Die Schriften in `docs/fonts` haben eine eigene Lizenz, die SIL Open Font License.
