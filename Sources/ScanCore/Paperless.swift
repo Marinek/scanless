@@ -3,7 +3,7 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Korrespondent, Dokumenttyp oder Tag.
+/// Korrespondent, Dokumenttyp, Speicherpfad oder Tag.
 public struct NamedItem: Identifiable, Codable, Equatable, Hashable, Sendable {
     public let id: Int
     public let name: String
@@ -13,8 +13,42 @@ public struct NamedItem: Identifiable, Codable, Equatable, Hashable, Sendable {
 public struct Lookups: Equatable, Sendable {
     public var correspondents: [NamedItem] = []
     public var documentTypes: [NamedItem] = []
+    public var storagePaths: [NamedItem] = []
     public var tags: [NamedItem] = []
     public init() {}
+}
+
+/// Listen, in denen die App neue Einträge anlegen kann. Speicherpfade gehören
+/// nicht dazu: Sie brauchen in Paperless zusätzlich eine Pfadvorlage.
+public enum CreatableLookup: String, Sendable {
+    case correspondents, documentTypes = "document_types", tags
+}
+
+extension Lookups {
+    public subscript(_ kind: CreatableLookup) -> [NamedItem] {
+        get {
+            switch kind {
+            case .correspondents: return correspondents
+            case .documentTypes: return documentTypes
+            case .tags: return tags
+            }
+        }
+        set {
+            let sorted = newValue.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            switch kind {
+            case .correspondents: correspondents = sorted
+            case .documentTypes: documentTypes = sorted
+            case .tags: tags = sorted
+            }
+        }
+    }
+}
+
+extension Array where Element == NamedItem {
+    /// Eintrag mit genau diesem Namen; Groß-/Kleinschreibung ist egal.
+    public func named(_ name: String) -> NamedItem? {
+        first { $0.name.compare(name, options: .caseInsensitive) == .orderedSame }
+    }
 }
 
 public struct UploadRequest: Sendable {
@@ -23,17 +57,20 @@ public struct UploadRequest: Sendable {
     public var title: String?
     public var correspondentID: Int?
     public var documentTypeID: Int?
+    public var storagePathID: Int?
     public var tagIDs: [Int]
     public var archiveSerialNumber: Int?
 
     public init(pdf: Data, fileName: String, title: String? = nil, correspondentID: Int? = nil,
-                documentTypeID: Int? = nil, tagIDs: [Int] = [], archiveSerialNumber: Int? = nil) {
+                documentTypeID: Int? = nil, storagePathID: Int? = nil, tagIDs: [Int] = [],
+                archiveSerialNumber: Int? = nil) {
         self.archiveSerialNumber = archiveSerialNumber
         self.pdf = pdf
         self.fileName = fileName
         self.title = title
         self.correspondentID = correspondentID
         self.documentTypeID = documentTypeID
+        self.storagePathID = storagePathID
         self.tagIDs = tagIDs
     }
 }
@@ -151,7 +188,30 @@ public struct PaperlessClient: Sendable {
         result.correspondents = try await list("correspondents")
         result.documentTypes = try await list("document_types")
         result.tags = try await list("tags")
+        // Speicherpfade haben in Paperless ein eigenes Recht. Fehlt es, bleibt nur
+        // dieses Feld leer, der Rest funktioniert weiter.
+        do {
+            result.storagePaths = try await list("storage_paths")
+        } catch PaperlessError.forbidden {
+        } catch PaperlessError.http(404, _) {}
         return result
+    }
+
+    /// Legt einen Eintrag an. Gibt es ihn auf dem Server schon (etwa inzwischen im
+    /// Browser angelegt), wird der vorhandene geliefert.
+    public func create(_ kind: CreatableLookup, name: String) async throws -> NamedItem {
+        let body = try JSONSerialization.data(withJSONObject: ["name": name])
+        do {
+            let data = try await call("api/\(kind.rawValue)/", method: "POST", body: body,
+                                      contentType: "application/json")
+            guard let item = try? JSONDecoder().decode(NamedItem.self, from: data) else {
+                throw PaperlessError.unexpectedAnswer
+            }
+            return item
+        } catch PaperlessError.http(400, let text) {
+            if let existing = try? await list(kind.rawValue).named(name) { return existing }
+            throw PaperlessError.http(400, text)
+        }
     }
 
     /// Lädt ein PDF hoch und liefert die Task-ID der Verarbeitung.
@@ -160,6 +220,7 @@ public struct PaperlessClient: Sendable {
         if let title = upload.title, !title.isEmpty { form.add("title", title) }
         if let id = upload.correspondentID { form.add("correspondent", String(id)) }
         if let id = upload.documentTypeID { form.add("document_type", String(id)) }
+        if let id = upload.storagePathID { form.add("storage_path", String(id)) }
         for id in upload.tagIDs { form.add("tags", String(id)) }
         if let asn = upload.archiveSerialNumber { form.add("archive_serial_number", String(asn)) }
         form.addFile("document", fileName: upload.fileName, mimeType: "application/pdf", data: upload.pdf)

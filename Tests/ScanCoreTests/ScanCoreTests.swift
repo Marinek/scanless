@@ -194,6 +194,106 @@ final class PaperlessTests: XCTestCase {
     }
 }
 
+final class StoragePathTests: XCTestCase {
+    /// Beantwortet Listen und Upload; `denied` antwortet bei Speicherpfaden mit diesem Status.
+    private final class Server: HTTPTransport, @unchecked Sendable {
+        var denied: Int?
+        var body = ""
+        func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            let path = request.url!.path
+            var status = 200
+            var answer = #"{"next": null, "results": [{"id": 7, "name": "Steuer"}]}"#
+            if path.contains("storage_paths"), let denied { status = denied; answer = "{}" }
+            if path.contains("post_document") {
+                body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+                answer = "\"\(UUID().uuidString)\""
+            }
+            return (Data(answer.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    func testLoadAndUpload() async throws {
+        let server = Server()
+        let client = try PaperlessClient(server: "http://localhost", token: "x", transport: server)
+        let lookups = try await client.loadLookups()
+        XCTAssertEqual(lookups.storagePaths, [NamedItem(id: 7, name: "Steuer")])
+        _ = try await client.upload(UploadRequest(pdf: Data(), fileName: "a.pdf", storagePathID: 7))
+        XCTAssertTrue(server.body.contains("name=\"storage_path\"\r\n\r\n7\r\n"))
+        _ = try await client.upload(UploadRequest(pdf: Data(), fileName: "a.pdf"))
+        XCTAssertFalse(server.body.contains("storage_path"))
+    }
+
+    func testMissingPermissionKeepsOtherLookups() async throws {
+        for status in [403, 404] {
+            let server = Server()
+            server.denied = status
+            let lookups = try await PaperlessClient(server: "http://localhost", token: "x", transport: server).loadLookups()
+            XCTAssertEqual(lookups.storagePaths, [])
+            XCTAssertEqual(lookups.tags.count, 1)
+        }
+    }
+
+    func testOldBatchLoadsAndMergeFillsGap() throws {
+        let old = #"{"id":"\#(UUID().uuidString)","pages":[],"title":"Alt","tagIDs":[],"state":{"draft":{}}}"#
+        XCTAssertNil(try JSONDecoder().decode(ScanDocument.self, from: Data(old.utf8)).storagePathID)
+        var b = Batch(documents: [ScanDocument(), ScanDocument(storagePathID: 7)])
+        b.mergeWithPrevious(b.documents[1].id)
+        XCTAssertEqual(b.documents.map(\.storagePathID), [7])
+    }
+}
+
+final class CreateLookupTests: XCTestCase {
+    private final class Server: HTTPTransport, @unchecked Sendable {
+        var postStatus = 201
+        var posts: [URLRequest] = []
+        func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            var status = 200
+            var answer = #"{"next": null, "results": [{"id": 4, "name": "Stadtwerke"}]}"#
+            if request.httpMethod == "POST" {
+                posts.append(request)
+                status = postStatus
+                answer = status == 201 ? #"{"id": 9, "slug": "neu", "name": "Neu", "match": ""}"# : #"{"error": "unique"}"#
+            }
+            return (Data(answer.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    func testCreate() async throws {
+        let server = Server()
+        let client = try PaperlessClient(server: "http://localhost", token: "x", transport: server)
+        for kind in [CreatableLookup.correspondents, .documentTypes, .tags] {
+            let item = try await client.create(kind, name: "Neu")
+            XCTAssertEqual(item, NamedItem(id: 9, name: "Neu"))
+        }
+        XCTAssertEqual(server.posts.map { $0.url!.absoluteString },
+                       ["correspondents", "document_types", "tags"].map { "http://localhost/api/\($0)/" })
+        XCTAssertEqual(server.posts[0].httpBody, Data(#"{"name":"Neu"}"#.utf8))
+        XCTAssertEqual(server.posts[0].value(forHTTPHeaderField: "Content-Type"), "application/json")
+    }
+
+    func testExistingIsReusedAndErrorsSurface() async throws {
+        let server = Server()
+        let client = try PaperlessClient(server: "http://localhost", token: "x", transport: server)
+        server.postStatus = 400
+        let existing = try await client.create(.tags, name: "stadtwerke")
+        XCTAssertEqual(existing.id, 4)
+        do { _ = try await client.create(.tags, name: "Fehlt"); XCTFail() }
+        catch { XCTAssertEqual(error as? PaperlessError, .http(400, #"{"error": "unique"}"#)) }
+        server.postStatus = 403
+        do { _ = try await client.create(.tags, name: "Stadtwerke"); XCTFail() }
+        catch { XCTAssertEqual(error as? PaperlessError, .forbidden) }
+    }
+
+    func testInsertKeepsOrder() {
+        var lookups = Lookups()
+        lookups[.tags] = [NamedItem(id: 1, name: "Zoo")]
+        lookups[.tags].append(NamedItem(id: 2, name: "auto"))
+        XCTAssertEqual(lookups.tags.map(\.name), ["auto", "Zoo"])
+        XCTAssertEqual(lookups.tags.named("AUTO")?.id, 2)
+        XCTAssertNil(lookups.tags.named("Aut"))
+    }
+}
+
 final class ScanGeometryTests: XCTestCase {
     private let feeder = ScanGeometry.feederUnit, flatbed = ScanGeometry.flatbedUnit
 

@@ -59,17 +59,19 @@ public struct ScanDocument: Identifiable, Codable, Equatable, Sendable {
     public var title: String
     public var correspondentID: Int?
     public var documentTypeID: Int?
+    public var storagePathID: Int?
     public var tagIDs: Set<Int>
     public var state: UploadState
 
     public init(id: UUID = UUID(), pages: [ScanPage] = [], title: String = "",
-                correspondentID: Int? = nil, documentTypeID: Int? = nil,
+                correspondentID: Int? = nil, documentTypeID: Int? = nil, storagePathID: Int? = nil,
                 tagIDs: Set<Int> = [], state: UploadState = .draft) {
         self.id = id
         self.pages = pages
         self.title = title
         self.correspondentID = correspondentID
         self.documentTypeID = documentTypeID
+        self.storagePathID = storagePathID
         self.tagIDs = tagIDs
         self.state = state
     }
@@ -166,6 +168,7 @@ public struct Batch: Codable, Equatable, Sendable {
         if documents[i - 1].title.isEmpty { documents[i - 1].title = lower.title }
         if documents[i - 1].correspondentID == nil { documents[i - 1].correspondentID = lower.correspondentID }
         if documents[i - 1].documentTypeID == nil { documents[i - 1].documentTypeID = lower.documentTypeID }
+        if documents[i - 1].storagePathID == nil { documents[i - 1].storagePathID = lower.storagePathID }
         documents[i - 1].tagIDs.formUnion(lower.tagIDs)
         if openDocumentID == lower.id { openDocumentID = documents[i - 1].id }
     }

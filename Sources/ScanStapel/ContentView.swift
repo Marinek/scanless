@@ -153,7 +153,7 @@ struct ContentView: View {
                               pageNumber: currentPage.flatMap { page in document.pages.firstIndex { $0.id == page.id } }.map { $0 + 1 },
                               focus: $focus, moveFocus: moveFocus,
                               uploadCount: model.uploadable.count,
-                              canUpload: !(model.uploadable.isEmpty || model.isUploading || scanner.isBusy),
+                              canUpload: !(model.uploadable.isEmpty || model.isUploading || model.isCreating || scanner.isBusy),
                               onUpload: { run { Task { await model.uploadAll() } } },
                               onDelete: { documentToDelete = document.id })
                 .id(document.id)
@@ -935,6 +935,7 @@ struct DocumentInspector: View {
                     }
                     lookupSection(.correspondent, title: "Korrespondent")
                     lookupSection(.documentType, title: "Dokumenttyp")
+                    lookupSection(.storagePath, title: "Speicherpfad")
                     lookupSection(.tags, title: "Tags")
                 }
                 .disabled(!editable)
@@ -1080,8 +1081,9 @@ struct DocumentInspector: View {
                 .help(selectedNames(kind).joined(separator: ", "))
             if activeField == kind && listOpen {
                 SuggestionList(matches: matches(kind), selected: selectedIDs(kind),
-                               highlight: highlight, hint: hint(kind),
-                               onChoose: { choose($0, in: kind) })
+                               highlight: highlight, hint: hint(kind), newName: newName(kind),
+                               onChoose: { choose($0, in: kind) },
+                               onCreate: { create($0, in: kind) })
                     .onHover { pointerInList = $0 }
             }
         }
@@ -1125,6 +1127,7 @@ struct DocumentInspector: View {
         case .title: return []
         case .correspondent: return model.lookups.correspondents
         case .documentType: return model.lookups.documentTypes
+        case .storagePath: return model.lookups.storagePaths
         case .tags: return model.lookups.tags
         }
     }
@@ -1134,6 +1137,7 @@ struct DocumentInspector: View {
         case .title: return []
         case .correspondent: return current.correspondentID.map { [$0] } ?? []
         case .documentType: return current.documentTypeID.map { [$0] } ?? []
+        case .storagePath: return current.storagePathID.map { [$0] } ?? []
         case .tags: return current.tagIDs
         }
     }
@@ -1155,8 +1159,37 @@ struct DocumentInspector: View {
         LookupSearch.matches(in: items(kind), term: query ?? "", selected: selectedIDs(kind))
     }
 
+    private func creatable(_ kind: MetaField) -> CreatableLookup? {
+        switch kind {
+        case .correspondent: return .correspondents
+        case .documentType: return .documentTypes
+        case .tags: return .tags
+        case .title, .storagePath: return nil
+        }
+    }
+
+    /// Der getippte Name, wenn es ihn noch nicht gibt und er sich anlegen lässt.
+    private func newName(_ kind: MetaField) -> String? {
+        guard model.isConnected, creatable(kind) != nil, let query else { return nil }
+        let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty || items(kind).named(name) != nil ? nil : name
+    }
+
+    /// Nur auf ausdrücklichen Wunsch (Enter oder Klick auf die Zeile), nie beim
+    /// bloßen Verlassen des Feldes: Sonst landeten Tippfehler in Paperless.
+    private func create(_ name: String, in kind: MetaField) {
+        guard let lookup = creatable(kind) else { return }
+        let id = document.id
+        Task { await model.create(lookup, name: name, for: id) }
+        closeList()
+        focus = target(kind)
+    }
+
     private func hint(_ kind: MetaField) -> String {
-        kind == .tags
+        if newName(kind) != nil, highlight == matches(kind).count {
+            return "↩ anlegen und übernehmen · ⎋ schließen"
+        }
+        return kind == .tags
             ? "↑↓ wählen · ↩ an/aus · ⌫ letzten entfernen · ⎋ schließen · ⇥ weiter"
             : "↑↓ wählen · ↩ übernehmen · Text löschen = keine Auswahl · ⎋ schließen · ⇥ weiter"
     }
@@ -1184,6 +1217,8 @@ struct DocumentInspector: View {
                 endTextEditing()
             } else if !listOpen {
                 // Liste zu: Enter tut nichts, die Auswahl bleibt.
+            } else if let name = newName(kind), highlight == matches(kind).count {
+                create(name, in: kind)
             } else if kind == .tags {
                 let list = matches(kind)
                 if list.indices.contains(highlight) { toggleTag(list[highlight].id) }
@@ -1200,7 +1235,7 @@ struct DocumentInspector: View {
                 highlight = 0
                 return true
             }
-            let count = matches(kind).count
+            let count = matches(kind).count + (newName(kind) == nil ? 0 : 1)
             guard count > 0 else { return true }
             highlight = command == .down ? min(highlight + 1, count - 1) : max(highlight - 1, 0)
             return true
@@ -1226,6 +1261,8 @@ struct DocumentInspector: View {
             if isEmpty { setValue(\.correspondentID, nil) } else if let hit { setValue(\.correspondentID, hit.id) }
         case .documentType:
             if isEmpty { setValue(\.documentTypeID, nil) } else if let hit { setValue(\.documentTypeID, hit.id) }
+        case .storagePath:
+            if isEmpty { setValue(\.storagePathID, nil) } else if let hit { setValue(\.storagePathID, hit.id) }
         case .tags:
             if !isEmpty, let hit { setTag(hit.id, on: true) }
         }
@@ -1244,6 +1281,7 @@ struct DocumentInspector: View {
         case .title: break
         case .correspondent: setValue(\.correspondentID, item.id)
         case .documentType: setValue(\.documentTypeID, item.id)
+        case .storagePath: setValue(\.storagePathID, item.id)
         case .tags: toggleTag(item.id)
         }
         closeList()

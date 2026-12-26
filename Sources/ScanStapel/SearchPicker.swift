@@ -6,11 +6,11 @@ import SwiftUI
 
 /// Die Felder einer Dokumentkarte in Tab-Reihenfolge.
 enum MetaField: Int, CaseIterable {
-    case title, correspondent, documentType, tags
+    case title, correspondent, documentType, storagePath, tags
 }
 
 /// Ein Feld in einem bestimmten Dokument. Tab wandert Titel → Korrespondent →
-/// Dokumenttyp → Tags → Titel des nächsten Dokuments.
+/// Dokumenttyp → Speicherpfad → Tags → Titel des nächsten Dokuments.
 struct FocusTarget: Hashable {
     let document: UUID
     let field: MetaField
@@ -157,14 +157,19 @@ struct SuggestionList: View {
     let selected: Set<Int>
     let highlight: Int
     let hint: String
+    /// Getippter Name, den es noch nicht gibt; steht als letzte Zeile unter den Treffern.
+    var newName: String?
     let onChoose: (NamedItem) -> Void
+    var onCreate: (String) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if matches.isEmpty {
-                Text("Keine Treffer")
-                    .foregroundStyle(.secondary)
-                    .padding(8)
+                if newName == nil {
+                    Text("Keine Treffer")
+                        .foregroundStyle(.secondary)
+                        .padding(8)
+                }
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -182,6 +187,10 @@ struct SuggestionList: View {
                     }
                 }
             }
+            if let newName {
+                if !matches.isEmpty { Divider() }
+                createRow(newName, isHighlighted: highlight == matches.count)
+            }
             Divider()
             Text(hint)
                 .font(.callout)
@@ -191,6 +200,21 @@ struct SuggestionList: View {
         }
         .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .textBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.35)))
+    }
+
+    private func createRow(_ name: String, isHighlighted: Bool) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "plus.circle.fill")
+            Text("„\(name)“ in Paperless anlegen")
+                .font(.body)
+            Spacer()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .foregroundStyle(isHighlighted ? Color.white : Color.accentColor)
+        .background(isHighlighted ? Color.accentColor : Color.clear)
+        .contentShape(Rectangle())
+        .onTapGesture { onCreate(name) }
     }
 
     private func row(_ item: NamedItem, isHighlighted: Bool) -> some View {

@@ -7,6 +7,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var batch = Batch()
     @Published private(set) var lookups = Lookups()
     @Published private(set) var isUploading = false
+    /// Laufende Neuanlagen in Paperless; solange wird nicht gesendet.
+    @Published private var creations = 0
+    var isCreating: Bool { creations > 0 }
     @Published private(set) var connectionMessage: String?
     @Published private(set) var isConnected = false
     @Published var errorMessage: String?
@@ -287,11 +290,33 @@ final class AppModel: ObservableObject {
         do {
             lookups = try await PaperlessClient(server: server, token: token).loadLookups()
             isConnected = true
-            connectionMessage = "Verbunden: \(lookups.correspondents.count) Korrespondenten, \(lookups.documentTypes.count) Dokumenttypen, \(lookups.tags.count) Tags"
+            connectionMessage = "Verbunden: \(lookups.correspondents.count) Korrespondenten, \(lookups.documentTypes.count) Dokumenttypen, \(lookups.storagePaths.count) Speicherpfade, \(lookups.tags.count) Tags"
             // Archivnummern nicht doppelt vergeben; ältere Server kennen den Aufruf nicht.
             _ = await syncNextASN()
         } catch {
             connectionMessage = error.localizedDescription
+        }
+    }
+
+    /// Legt einen Korrespondenten, Dokumenttyp oder Tag in Paperless an und
+    /// trägt ihn beim Dokument ein.
+    func create(_ kind: CreatableLookup, name: String, for documentID: UUID) async {
+        creations += 1
+        defer { creations -= 1 }
+        do {
+            let item = try await PaperlessClient(server: server, token: token).create(kind, name: name)
+            if !lookups[kind].contains(where: { $0.id == item.id }) { lookups[kind].append(item) }
+            change { batch in
+                batch.edit(documentID) { document in
+                    switch kind {
+                    case .correspondents: document.correspondentID = item.id
+                    case .documentTypes: document.documentTypeID = item.id
+                    case .tags: document.tagIDs.insert(item.id)
+                    }
+                }
+            }
+        } catch {
+            errorMessage = "„\(name)“ konnte nicht angelegt werden: \(error.localizedDescription)"
         }
     }
 
@@ -302,7 +327,7 @@ final class AppModel: ObservableObject {
     /// in Paperless schon vergeben sind; dann wird gewarnt statt gesendet.
     /// Mit `renumberConflicts` bekommen diese Dokumente vorher neue Nummern.
     func uploadAll(renumberConflicts: Bool = false) async {
-        guard !isUploading, let store else { return }
+        guard !isUploading, !isCreating, let store else { return }
         guard !token.isEmpty else {
             errorMessage = "Bitte zuerst in den Einstellungen (⌘,) den Paperless-Token eintragen."
             return
@@ -341,7 +366,8 @@ final class AppModel: ObservableObject {
                 let taskID = try await client.upload(UploadRequest(
                     pdf: pdf, fileName: FileNaming.pdfName(title: title), title: title,
                     correspondentID: document.correspondentID, documentTypeID: document.documentTypeID,
-                    tagIDs: document.tagIDs.sorted(), archiveSerialNumber: document.archiveSerialNumber))
+                    storagePathID: document.storagePathID, tagIDs: document.tagIDs.sorted(),
+                    archiveSerialNumber: document.archiveSerialNumber))
                 change { $0.setState(.processing(taskID: taskID), for: id) }
                 watch(id, taskID: taskID, client: client)
             } catch {
