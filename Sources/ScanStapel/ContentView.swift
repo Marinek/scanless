@@ -13,7 +13,6 @@ struct ContentView: View {
     /// nil = die neueste Seite des Dokuments zeigen.
     @State private var selectedPageID: UUID?
     @State private var showInspector = true
-    @Environment(\.openWindow) private var openWindow
     @State private var showHelp = false
     @State private var documentToDelete: UUID?
 
@@ -201,11 +200,6 @@ struct ContentView: View {
             ScannerStatus(scanner: scanner)
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            Button { openWindow(id: "archive") } label: {
-                Label("Paperless durchsuchen", systemImage: "magnifyingglass")
-            }
-            .keyboardShortcut("f", modifiers: .command)
-            .help("Dokumente in Paperless suchen, lesen und bearbeiten (⌘F)")
             SettingsLink {
                 Label("Einstellungen", systemImage: "gearshape")
             }
@@ -295,6 +289,7 @@ struct DocumentSidebar: View {
     @State private var showImporter = false
     @State private var isDropTargeted = false
     @State private var isImporting = false
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         // Untereinander statt übereinander: Bei voller Liste würden die Zeilen
@@ -351,7 +346,7 @@ struct DocumentSidebar: View {
         }
     }
 
-    /// Dokumente ohne Scannen anlegen: leer oder aus Dateien.
+    /// Dokumente ohne Scannen in den Stapel holen: leer, aus Dateien oder aus Paperless.
     private var addBar: some View {
         GlassEffectContainer(spacing: 8) {
             VStack(spacing: 8) {
@@ -379,6 +374,14 @@ struct DocumentSidebar: View {
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(isImporting)
                 .help("PDFs oder Bilder als neue Dokumente einfügen (⌘O). Geht auch per Drag and drop.")
+
+                Button { openWindow(id: "archive") } label: {
+                    Label("Paperless durchsuchen", systemImage: "magnifyingglass")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .keyboardShortcut("f", modifiers: .command)
+                .help("Dokumente in Paperless suchen, lesen und bearbeiten (⌘F)")
             }
             .buttonStyle(.glass)
             .controlSize(.large)
