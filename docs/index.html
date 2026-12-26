@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scanless – am Mac direkt nach Paperless-ngx scannen</title>
-<meta name="description" content="Scanless scannt am Mac direkt nach Paperless-ngx. Leertaste: nächste Seite. N: neues Dokument. Stempel, ASN-Etiketten und Tags inklusive.">
+<meta name="description" content="Scanless scannt am Mac direkt nach Paperless-ngx. Leertaste: nächste Seite. N: neues Dokument. Dokumente im Archiv suchen, lesen und als neue Version bearbeiten.">
 <meta property="og:title" content="Scanless">
-<meta property="og:description" content="Am Mac direkt nach Paperless-ngx scannen. Beim Scannen entscheidest du, was zusammengehört.">
+<meta property="og:description" content="Am Mac direkt nach Paperless-ngx scannen. Beim Scannen entscheidest du, was zusammengehört, und was schon im Archiv liegt, ergänzt du als neue Version.">
 <meta property="og:image" content="https://marinek.github.io/scanless/assets/poster.jpg">
 <meta property="og:url" content="https://marinek.github.io/scanless/">
 <meta property="og:type" content="website">
@@ -14,13 +14,13 @@
 <link rel="icon" href="assets/icon-128.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="scenes.css">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="scenes.css?v=8">
+<link rel="stylesheet" href="site.css?v=8">
 </head>
 <body>
 <header class="top wrap">
   <a class="brand" href="#start"><img src="assets/icon.svg" alt="" width="44" height="44">Scanless</a>
-  <nav aria-label="Seite"><a href="#film">Film</a><a href="#funktionen">Funktionen</a><a href="#installieren">Installieren</a><a href="https://github.com/Marinek/scanless">GitHub</a></nav>
+  <nav aria-label="Seite"><a href="#film">Film</a><a href="#funktionen">Funktionen</a><a href="#archiv">Archiv</a><a href="#installieren">Installieren</a><a href="https://github.com/Marinek/scanless">GitHub</a></nav>
 </header>
 
 <main>
@@ -66,7 +66,7 @@
         <article>
           <div class="scene" data-scene="senden"></div>
           <h3>Zwei Buchstaben, richtiger Korrespondent</h3>
-          <p>Korrespondenten, Dokumenttypen und Tags kommen aus deinem Paperless. Der grüne Haken erscheint, wenn Paperless das Dokument verarbeitet hat.</p>
+          <p>Korrespondenten, Dokumenttypen, Speicherpfade und Tags kommen aus deinem Paperless. Fehlt ein Korrespondent, Dokumenttyp oder Tag, legst du ihn gleich beim Tippen an. Der grüne Haken erscheint, wenn Paperless das Dokument verarbeitet hat.</p>
         </article>
         <article>
           <div class="scene" data-scene="einlegen"></div>
@@ -75,6 +75,21 @@
         </article>
       </div>
       <button class="motion" type="button" aria-pressed="false">Animationen anhalten</button>
+    </div>
+  </section>
+
+  <section class="archive" id="archiv">
+    <div class="wrap">
+      <div class="intro">
+        <h2>Seite vergessen? Hol das Dokument zurück.</h2>
+        <p>Mit <kbd>⌘</kbd><kbd>F</kbd> durchsuchst du dein Paperless und liest jedes Dokument direkt in Scanless. Fehlt etwas, holst du es zum Bearbeiten in den Stapel.</p>
+      </div>
+      <div class="scene" data-scene="archiv" data-full></div>
+      <div class="facts">
+        <div><h3>Finden</h3><p>Die Suche schaut in Titel und Inhalt. Ohne Suchbegriff siehst du, was zuletzt dazukam.</p></div>
+        <div><h3>Ändern</h3><p>Seiten dazuscannen, umsortieren, drehen, stempeln oder löschen. Abgetrennte Seiten werden ein neues Dokument.</p></div>
+        <div><h3>Original behalten</h3><p>Deine Änderungen hängt Paperless als neue Version an. Das Original bleibt unverändert und jederzeit lesbar.</p></div>
+      </div>
     </div>
   </section>
 
@@ -88,6 +103,7 @@
         <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Dokument wechseln</dd></div>
         <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Seite wechseln</dd></div>
         <div><dt><kbd>⌘</kbd><kbd>O</kbd></dt><dd>PDFs und Bilder importieren</dd></div>
+        <div><dt><kbd>⌘</kbd><kbd>F</kbd></dt><dd>Paperless durchsuchen</dd></div>
       </dl>
     </div>
   </section>
@@ -101,13 +117,14 @@
           <li><b>Einmal freigeben.</b> Die App ist noch nicht von Apple beglaubigt, deshalb blockiert macOS den ersten Start. Öffne danach Systemeinstellungen › Datenschutz &amp; Sicherheit und klicke bei Scanless auf „Dennoch öffnen“.</li>
           <li><b>Mit Paperless verbinden.</b> In Scanless mit <kbd>⌘</kbd><kbd>,</kbd> die Einstellungen öffnen, Server-Adresse und API-Token eintragen. Den Token findest du in Paperless unter „Mein Profil“.</li>
         </ol>
+        <p>Neue Versionen meldet Scanless beim Start und zeigt, was sich geändert hat. Ob du aktualisierst, entscheidest du.</p>
         <p>Lieber selbst bauen? Die Anleitung steht im <a href="https://github.com/Marinek/scanless#readme">README</a>.</p>
       </div>
       <aside>
         <h3>Das brauchst du</h3>
         <ul>
           <li>Mac mit Apple-Chip und macOS 26 oder neuer</li>
-          <li>Paperless-ngx, auf demselben Mac oder im Netzwerk</li>
+          <li>Paperless-ngx, auf demselben Mac oder im Netzwerk; zum Bearbeiten vorhandener Dokumente Paperless-ngx 3 oder neuer</li>
           <li>einen Scanner, den das Mac-Programm „Digitale Bilder“ findet</li>
         </ul>
         <p>Entwickelt für den Epson DS-80W. Andere Scanner mit macOS-Treiber oder AirScan sollten funktionieren, sind aber noch nicht getestet.</p>
@@ -121,7 +138,7 @@
   <p>Scanless ist ein unabhängiges Projekt und gehört nicht zu Paperless-ngx oder Epson.</p>
   <p><a href="https://github.com/Marinek/scanless">Quellcode auf GitHub</a></p>
 </footer>
-<script src="scenes.js"></script>
-<script src="site.js"></script>
+<script src="scenes.js?v=8"></script>
+<script src="site.js?v=8"></script>
 </body>
 </html>

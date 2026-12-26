@@ -53,6 +53,8 @@
     down: I('<path d="M12 4v11M8 11l4 4 4-4M5 19h14"/>'),
     open: '<svg class="i open" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#0a7aff" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#0a7aff"/></svg>',
     done: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#28a745"/><path d="m7.500 12.300 3 3 6-6.300" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    find: I('<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>'),
+    edit: I('<path d="M12 4H5v15h15v-7M10 14l.8-3.200L18.500 3.200l2.400 2.400-7.700 7.600z"/>'),
     spin: '<svg class="i spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="#c9ced1" stroke-width="3"/><path d="M12 3.500a8.500 8.500 0 0 1 8.500 8.500" fill="none" stroke="#6b7478" stroke-width="3" stroke-linecap="round"/></svg>',
   };
   const QR = "M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM14 9h1v1h-1zM18 9h1v1h-1zM20 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM16 11h1v1h-1zM19 11h1v1h-1zM1 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM18 12h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM17 13h1v1h-1zM19 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM14 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM0 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM20 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM12 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1z";
@@ -84,6 +86,7 @@
             <div class="sl-hints"><b>↑ ↓</b> Dokument wechseln <b>← →</b> Seite wechseln <b>⇥</b> nächstes Feld</div>
           </div>
           <div class="sl-insp"><div class="card"></div></div>
+          <div class="sl-arch"></div>
         </div>
         <div class="sl-float"></div><div class="sl-under"></div>
         <svg class="sl-cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.500v17l4.600-4.200 2.900 6.500 3-1.300-2.900-6.400h6.200z" fill="#111" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></svg>`;
@@ -148,7 +151,16 @@
       this.html(".sl-insp .card", s.insp || "");
       const send = this.$('.card [data-b="send"]');
       if (send) send.style.transform = `scale(${1 - 0.05 * ((s.press && s.press.send) || 0)})`;
-      const caret = this.$(".card .caret");
+      this.html(".sl-arch", s.archive ? s.archive.html : "");
+      const arch = this.$(".sl-arch");
+      const av = s.archive ? s.archive.a : 0;
+      arch.style.opacity = av;
+      arch.style.visibility = av > 0 ? "" : "hidden";
+      const win = arch.querySelector(".aw");
+      if (win) win.style.transform = `translateY(${(1 - av) * 26}px) scale(${lerp(0.97, 1, av)})`;
+      const edit = arch.querySelector(".ed");
+      if (edit) edit.style.transform = `scale(${1 - 0.06 * ((s.press && s.press.edit) || 0)})`;
+      const caret = this.$(".sl-arch .caret") || this.$(".card .caret");
       if (caret) caret.style.opacity = s.t % 1 < 0.55 ? 1 : 0;
       const fl = this.$(".sl-float");
       this.html(".sl-float", s.drag ? STAMP[s.drag.k] : "");
@@ -178,7 +190,7 @@
     const badge = o.badge === "open" ? `<p class="bd blue">${ICON.open}Offen, nimmt die nächste Seite auf</p>`
       : o.badge === "send" ? '<p class="bd">Paperless verarbeitet …</p>'
       : o.badge === "done" ? `<p class="bd">${ICON.done}In Paperless</p>` : `<p class="bd">${o.badge || ""}</p>`;
-    const head = `<h4>${o.title}</h4>${badge}`;
+    const head = `<h4>${o.title}</h4>${badge}` + (o.copy ? `<div class="cp"><b>${o.copy}</b>Das Original bleibt als frühere Version erhalten.</div>` : "");
     if (o.stamps) {
       return head + `<label>Stempel</label>` + ["in", "paid", "asn"].map((k, i) =>
         `<div class="tile">${STAMP[k]}</div><small>${["Eingang", "Bezahlt", "ASN"][i]}</small>`).join("") + '<p class="hint">Klicken: auf Seite 1 setzen. Oder auf die Seite ziehen.</p>';
@@ -311,12 +323,52 @@
     };
   }
 
+  // ---- Szene 6: Dokument aus Paperless holen und als neue Version senden ------
+  function archiveWindow(o) {
+    const rows = o.rows.map((r) => `<div class="ar${r.k === o.sel ? " sel" : ""}"><div class="th">${paper(r.art)}</div><div class="tx"><b>${r.title}</b><small>${r.sub}</small></div></div>`).join("");
+    const menu = o.menu ? `<div class="vm"><div class="hi">Neueste Version</div><div>Version 2 – Bearbeitet mit Scanless</div><div>Version 1 (Original)</div></div>` : "";
+    return `<div class="aw"><div class="al"><div class="sl-lights"><i></i><i></i><i></i></div>
+      <div class="q">${ICON.find}${o.q ? `<span>${o.q}</span>` : ""}${o.typing ? '<s class="caret"></s>' : ""}${o.q ? "" : '<span class="ph">Titel und Inhalt durchsuchen</span>'}</div>${rows}<em>${o.count}</em></div>
+      <div class="av"><div class="at"><b>${o.title || "Paperless-Archiv"}</b>${o.versions ? '<span class="vp">Neueste Version ⌄</span>' : ""}<span class="ed${o.title ? "" : " off"}">${ICON.edit}Bearbeiten</span></div>
+      <div class="ap">${o.page ? paper(o.page) : "<p>Kein Dokument gewählt</p>"}</div>${menu}</div></div>`;
+  }
+  function sceneArchive(t) {
+    const q = "mietv".slice(0, Math.floor(clamp((t - 0.7) / 0.13, 0, 5)));
+    const all = [
+      { k: "b", art: "b1", title: "Beitragsanpassung", sub: "18.12.2026 · 1 Seite" },
+      { k: "r", art: "r1", title: "Stromrechnung", sub: "02.12.2026 · 2 Seiten" },
+      { k: "m", art: "m1", title: "Mietvertrag", sub: "14.03.2026 · 2 Seiten" },
+    ];
+    const found = t >= 1.6, picked = t >= 2.6, back = t >= 9.4;
+    const scanAt = 5.2, sentAt = 7.7, doneAt = 8.6;
+    const added = t >= scanAt + 0.2, sent = t >= sentAt, done = t >= doneAt;
+    const scan = added && t < scanAt + 1.3 ? ease(seg(t, scanAt + 0.2, scanAt + 1.3)) : null;
+    const strip = added ? ["m1", "m2", "m3"] : ["m1", "m2"];
+    const archive = back
+      ? { a: out(seg(t, 9.4, 9.8)), html: archiveWindow({ q: "mietv", rows: [{ ...all[2], sub: "3 Seiten · 2 Versionen" }], sel: "m", count: "1 Treffer", title: "Mietvertrag", page: "m1", versions: true, menu: t >= 10.4 }) }
+      : { a: 1 - ease(seg(t, 4.0, 4.4)), html: archiveWindow({ q, typing: !found, rows: found ? [all[2]] : all, sel: picked ? "m" : "", count: found ? "1 Treffer" : "3 Dokumente, neueste zuerst", title: picked ? "Mietvertrag" : "", page: picked ? "m1" : "" }) };
+    const copy = { k: 1, art: "m1", n: strip.length, title: "Mietvertrag", sub: `<span class="tight">${added ? "Neue Version · 3 Seiten" : "Aus Paperless · 2 Seiten"}</span>`, icon: done ? "done" : sent ? "spin" : "open", a: out(seg(t, 3.9, 4.4)) };
+    const docs = [{ k: 0, art: "r1", n: 2, title: "Stromrechnung", sub: "2 Seiten · Stadtwerke", icon: "done" }];
+    if (t >= 3.9) docs.push(copy);
+    const own = t >= 3.9;
+    return {
+      t, scan, docs, sel: own ? 1 : 0, archive, under: "m2",
+      strip: own ? strip : ["r1", "r2"], cur: own ? strip.length - 1 : 0, page: own ? strip[strip.length - 1] : "r1",
+      press: { edit: pulse(t, 3.7), scan: pulse(t, scanAt), send: pulse(t, sentAt - 0.1) },
+      insp: own
+        ? inspector({ title: "Mietvertrag", badge: done ? "done" : sent ? "send" : "open", copy: added ? "Wird als neue Version gesendet" : "Noch nichts geändert", f: { title: "Mietvertrag", corr: "Hausverwaltung Beispiel", type: "Vertrag" }, off: !added || sent })
+        : inspector({ title: "Stromrechnung", badge: "done", f: { title: "Stromrechnung", corr: "Stadtwerke Musterstadt", type: "Rechnung" }, off: true }),
+      cursor: mouse(t, [[0, 560, 560], [1.7, 560, 560], [2.4, 420, 205], [2.8, 420, 205], [3.6, 1080, 84], [4.2, 1080, 84], [5.1, 480, 82], [5.8, 480, 82], [7.5, 1010, 516], [8.4, 1010, 516], [9.4, 940, 300], [10.2, 930, 84], [10.8, 930, 84], [11.6, 900, 176]], [2.5, 3.7, scanAt, sentAt - 0.1, 10.3]),
+    };
+  }
+
   const SCENES = {
     trennen: { fn: sceneSplitWhileScanning, dur: 10, still: 5.4, crop: [0, 0, 860, 810], alt: "Leertaste scannt die nächste Seite ins selbe Dokument, die Taste N beginnt ein neues." },
     schere: { fn: sceneScissors, dur: 8.6, still: 2.4, crop: [255, 55, 650, 650], alt: "Ein Klick auf die Schere trennt ein Dokument ab der gewählten Seite, ein weiterer Klick fügt es wieder zusammen." },
     stempel: { fn: sceneStamps, dur: 8, still: 6.8, crop: [442, 0, 750, 750], alt: "Ein Eingangsstempel wird auf die Rechnung gezogen, ASN-Etikett und Bezahlt-Stempel folgen per Klick." },
     senden: { fn: sceneSend, dur: 10.4, still: 5.0, crop: [720, 0, 480, 480], alt: "Korrespondent, Dokumenttyp und Tag werden getippt und ausgewählt, danach gehen drei Dokumente an Paperless." },
     einlegen: { fn: sceneAutoScan, dur: 7, still: 2.1, crop: [250, 155, 660, 660], alt: "Ein Blatt wird in den Scanner gelegt, der Scan startet von selbst." },
+    archiv: { fn: sceneArchive, dur: 13, still: 11.8, crop: [250, 0, 950, 750], alt: "Ein Mietvertrag wird im Paperless-Archiv gesucht und geöffnet, eine Seite dazugescannt und das Ergebnis als neue Version gesendet. Das Original bleibt als Version 1 erhalten." },
   };
 
   function mount(root, name, opt = {}) {
