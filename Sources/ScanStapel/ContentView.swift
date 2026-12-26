@@ -399,6 +399,9 @@ struct DocumentSidebar: View {
         }
     }
 
+    /// Steht in der Info.plist; build.sh setzt sie aus dem Git-Tag.
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+
     private var footer: some View {
         let pages = model.batch.documents.reduce(0) { $0 + $1.pages.count }
         return VStack(alignment: .leading, spacing: 6) {
@@ -409,6 +412,12 @@ struct DocumentSidebar: View {
                 Button("Erledigte entfernen") { model.change { $0.removeDone() } }
                     .buttonStyle(.glass)
                     .controlSize(.small)
+            }
+            if let version = Self.version {
+                Text("Version \(version)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

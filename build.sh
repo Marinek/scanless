@@ -32,7 +32,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Scanless"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-# Setzt der Release-Workflow aus dem Tag; lokal gelten die Werte aus Resources/Info.plist.
+# Version aus dem Git-Tag: genau auf v0.2 gebaut „0.2“, drei Commits später „0.2-3-gabc1234“,
+# mit nicht committeten Änderungen dazu „-dirty“. Der Release-Workflow gibt VERSION selbst vor.
+# Ohne Tag oder Git gilt der Wert aus Resources/Info.plist.
+if [ -z "${VERSION:-}" ]; then
+    VERSION="$(git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || true)"
+    VERSION="${VERSION#v}"
+fi
 if [ -n "${VERSION:-}" ]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 fi
