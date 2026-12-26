@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:ScanStapel}",
+            "name": "Debug ScanStapel",
+            "target": "ScanStapel",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug ScanStapel"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:ScanStapel}",
+            "name": "Release ScanStapel",
+            "target": "ScanStapel",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release ScanStapel"
+        }
+    ]
+}
