@@ -69,6 +69,11 @@ Quelle und Beidseitig werden pro Scanner gespeichert.
 
 Nicht gesendete Seiten bleiben nach einem Neustart erhalten (`~/Library/Application Support/ScanStapel`).
 
+## Updates
+
+Beim Start sucht Scanless auf GitHub nach einer neuen Version und zeigt, was sich geändert hat. Du entscheidest:
+aktualisieren, später oder Version überspringen. Abschalten lässt sich das in den Einstellungen (⌘,) unter „Updates“.
+
 ## Aufbau
 
 - `Sources/ScanCore`: Stapel-Logik und Paperless-API, ohne Mac-Frameworks. Tests: `swift test` (braucht Xcode)
@@ -81,6 +86,8 @@ Nicht gesendete Seiten bleiben nach einem Neustart erhalten (`~/Library/Applicat
     git push origin v0.2
 
 GitHub Actions testet und baut die App, legt ein Release mit `Scanless.zip` an und aktualisiert danach die Website.
+Die Betreffzeilen der Commits in `Sources` und `Resources` seit dem letzten Tag stehen in der App beim Update unter
+„Das hat sich geändert“, also verständlich formulieren.
 Die Versionsnummer kommt aus dem Tag, in der App wie auf der Website. Änderungen an `docs` gehen beim Push auf `main` online.
 
 Einmalig nötig: im Repo unter Settings › Pages als Quelle „GitHub Actions“ wählen.

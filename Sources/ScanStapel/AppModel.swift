@@ -30,6 +30,7 @@ final class AppModel: ObservableObject {
     @Published var nextASN: Int { didSet { UserDefaults.standard.set(nextASN, forKey: "nextASN") } }
 
     let scanner = ScannerService()
+    let updater = Updater()
     private var store: PageStore?
     /// Zuletzt gescannte Seite, solange ihre Scan-Animation noch aussteht.
     private var pageToReveal: UUID?
@@ -82,6 +83,13 @@ final class AppModel: ObservableObject {
         scanner.onPages = { [weak self] result in self?.receive(result) }
         scanner.onPaperInserted = { [weak self] in self?.scanNextPage() }
         scanner.start()
+        updater.busyReason = { [weak self] in
+            guard let self else { return nil }
+            if scanner.isBusy { return "Es wird gerade gescannt. Bitte danach noch einmal versuchen." }
+            if isUploading || isCreating { return "Es wird gerade an Paperless gesendet. Bitte danach noch einmal versuchen." }
+            return nil
+        }
+        Task { await updater.checkAtLaunch() }
         Task {
             if !token.isEmpty { await connect() }
             resumeProcessing()

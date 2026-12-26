@@ -27,6 +27,7 @@ struct ScanStapelApp: App {
         Window("Scanless", id: "main") {
             ContentView(model: appDelegate.model, scanner: appDelegate.model.scanner)
                 .frame(minWidth: 820, minHeight: 540)
+                .modifier(LaunchUpdateSheet(updater: appDelegate.model.updater))
         }
         .defaultSize(width: 1320, height: 860)
         .defaultLaunchBehavior(.presented)

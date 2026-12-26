@@ -14,6 +14,8 @@ struct SettingsView: View {
             StampSettingsView(model: model)
                 .frame(minWidth: 620, idealWidth: 780, maxWidth: .infinity, minHeight: 460, idealHeight: 680, maxHeight: .infinity)
                 .tabItem { Label("Stempel", systemImage: "seal") }
+            UpdateSettingsView(updater: model.updater)
+                .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
         }
         .background(ResizableWindow())
     }

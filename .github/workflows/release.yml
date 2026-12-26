@@ -17,6 +17,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Verlauf für die Liste der Änderungen
 
       - name: Tests
         run: swift test
@@ -29,10 +31,20 @@ jobs:
           codesign --verify --strict Scanless.app
           ditto -c -k --keepParent Scanless.app Scanless.zip
 
+      # Die App zeigt diese Liste beim Update unter „Das hat sich geändert“:
+      # Betreffzeilen aller Commits seit dem letzten Tag, die die App betreffen.
+      - name: Änderungen zusammenstellen
+        run: |
+          PREV="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$GITHUB_REF_NAME^" 2>/dev/null || true)"
+          git log --no-merges --format='- %s' "${PREV:+$PREV..}$GITHUB_REF_NAME" -- Sources Resources > notes.md
+          [ -s notes.md ] || echo "- Kleinere Verbesserungen" > notes.md
+          cat notes.md
+
+      # Ohne --latest: GitHub wählt das neueste Release nach Datum und Versionsnummer.
       - name: Release veröffentlichen
         run: |
-          gh release create "$GITHUB_REF_NAME" Scanless.zip --verify-tag --latest \
-            --title "Scanless ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release create "$GITHUB_REF_NAME" Scanless.zip --verify-tag \
+            --title "Scanless ${GITHUB_REF_NAME#v}" --notes-file notes.md
 
       # Von main aus, weil die Umgebung github-pages standardmäßig keine Tags zulässt.
       # Ein mit GITHUB_TOKEN angelegtes Release löst selbst keinen Workflow aus.

@@ -294,6 +294,35 @@ final class CreateLookupTests: XCTestCase {
     }
 }
 
+final class UpdateTests: XCTestCase {
+    func testVersions() {
+        let v = { AppVersion($0)! }
+        XCTAssertLessThan(v("0.2"), v("0.2.1"))
+        XCTAssertLessThan(v("0.9"), v("v0.10"))
+        XCTAssertEqual(v("0.3"), v("0.3.0"))
+        XCTAssertEqual(v("0.2-3-gabc1234-dirty"), v("0.2"))
+        XCTAssertEqual(v("v0.2.1").description, "0.2.1")
+        for bad in ["", "v", "abc", "1..2", "1.x"] { XCTAssertNil(AppVersion(bad), bad) }
+    }
+
+    func testFeed() throws {
+        func release(_ tag: String, body: String = "", digest: String = #""sha256:AB""#, flags: String = #""draft":false,"prerelease":false"#) -> String {
+            #"{"tag_name":"\#(tag)",\#(flags),"body":"\#(body)","assets":[{"name":"Scanless.zip","digest":\#(digest),"browser_download_url":"https://example.org/\#(tag).zip"}]}"#
+        }
+        let json = "[" + [
+            release("v0.2.1"), release("v0.4", body: #"## Neu\r\n- Eins\r\n* Zwei\n\n**Full Changelog**: https://x"#), release("v0.3"),
+            release("v0.5", flags: #""draft":false,"prerelease":true"#), release("v0.6", digest: "null"), release("nightly"),
+            release("v0.7", flags: #""draft":true,"prerelease":false"#),
+        ].joined(separator: ",") + "]"
+        let releases = try UpdateFeed.parse(Data(json.utf8))
+        let newer = UpdateFeed.newer(than: AppVersion("0.2.1")!, in: releases)
+        XCTAssertEqual(newer.map(\.version.description), ["0.4", "0.3"])
+        XCTAssertEqual(newer[0].changes, ["Eins", "Zwei"])
+        XCTAssertEqual(newer[0].sha256, "ab")
+        XCTAssertTrue(UpdateFeed.newer(than: AppVersion("0.4")!, in: releases).isEmpty)
+    }
+}
+
 final class ScanGeometryTests: XCTestCase {
     private let feeder = ScanGeometry.feederUnit, flatbed = ScanGeometry.flatbedUnit
 
