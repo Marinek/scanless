@@ -28,6 +28,8 @@ final class AppModel: ObservableObject {
 
     let scanner = ScannerService()
     private var store: PageStore?
+    /// Zuletzt gescannte Seite, solange ihre Scan-Animation noch aussteht.
+    private var pageToReveal: UUID?
     private var started = false
 
     init() {
@@ -121,7 +123,15 @@ final class AppModel: ObservableObject {
                 errorMessage = "Eine Seite konnte nicht übernommen werden: \(error.localizedDescription)"
             }
         }
+        pageToReveal = pages.last?.id
         change { $0.append(pages) }
+    }
+
+    /// true genau einmal, wenn die Seite gerade frisch vom Scanner kommt.
+    func claimReveal(of pageID: UUID) -> Bool {
+        guard pageToReveal == pageID else { return false }
+        pageToReveal = nil
+        return true
     }
 
     // MARK: Ohne Scannen einfügen

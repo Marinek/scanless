@@ -183,6 +183,9 @@ struct StampedPage: View {
     let editable: Bool
     @State private var image: NSImage?
     @State private var drag: StampDrag?
+    /// Scan-Animation: 0 = Seite verdeckt, 1 = fertig.
+    @State private var reveal = 1.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct StampDrag: Equatable {
         let id: UUID
@@ -197,7 +200,12 @@ struct StampedPage: View {
                 .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .task(id: model.imageURL(page)) {
-            if let url = model.imageURL(page) { image = await Thumbnails.image(for: url, maxPixels: 2400) }
+            guard let url = model.imageURL(page) else { return }
+            let loaded = await Thumbnails.image(for: url, maxPixels: 2400)
+            guard !Task.isCancelled else { return }
+            // Erst mit geladenem Bild beginnen, sonst liefe der Strahl über eine leere Fläche.
+            if loaded != nil, model.claimReveal(of: page.id), !reduceMotion { reveal = 0 }
+            image = loaded
         }
     }
 
@@ -216,6 +224,10 @@ struct StampedPage: View {
                     .rotationEffect(.degrees(Double(page.rotation)))
                     .frame(width: frame.width, height: frame.height)
                     .shadow(color: .black.opacity(0.55), radius: 28, y: 14)
+                    .modifier(ScanReveal(progress: reveal))
+                    .onAppear {
+                        if reveal < 1 { withAnimation(ScanReveal.animation) { reveal = 1 } }
+                    }
                 ForEach(page.stamps) { stamp in
                     stampView(stamp, frame: frame, scale: scale)
                 }
