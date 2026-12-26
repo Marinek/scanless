@@ -81,3 +81,7 @@ Nicht gesendete Seiten bleiben nach einem Neustart erhalten (`~/Library/Applicat
     ditto -c -k --keepParent Scanless.app docs/download/Scanless.zip
 
 Danach die Versionsnummer in `Resources/Info.plist` und `docs/index.html` anpassen, committen und pushen.
+
+## Film
+
+Sprecher: computergenerierte Stimme „Thorsten“ ([Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice), Aufnahmen CC0, Modell von Piper). Musik: eigens für den Film erzeugt.
