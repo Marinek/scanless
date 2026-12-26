@@ -30,6 +30,10 @@ h1 { font-size: clamp(50px, 6.6vw, 96px); line-height: .92; font-weight: 800; le
 .scene { position: relative; overflow: hidden; aspect-ratio: 1; }
 .hero-scene { z-index: 2; margin-top: -160px; aspect-ratio: 1200 / 810; overflow: visible; }
 
+.film { background: var(--nacht); color: var(--papier); padding: 24px 0 120px; }
+video { display: block; width: 100%; height: auto; margin-top: 40px; border-radius: 18px; background: #051f1c; box-shadow: 0 0 0 1px rgba(143, 214, 194, .25); }
+.note { margin-top: 16px; color: var(--minze); font-size: 15px; }
+
 .features { padding: 120px 0 96px; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px 40px; margin-top: 56px; }
 .grid .scene { border-radius: 22px; background: var(--tann); }
@@ -54,7 +58,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .top { flex-wrap: wrap; gap: 6px 20px; } nav { gap: 2px 20px; }
   .lead { grid-template-columns: 1fr; padding: 20px 0 44px; }
   .beamline { margin-top: 90px; } .hero-scene { margin-top: -100px; aspect-ratio: 860 / 810; overflow: hidden; border-radius: 14px; }
-  .hero { padding-bottom: 64px; } .features, .install { padding: 80px 0; } .keys-sec { padding: 72px 0; }
+  .hero { padding-bottom: 64px; } .film { padding-bottom: 80px; } .features, .install { padding: 80px 0; } .keys-sec { padding: 72px 0; }
   .grid, .cols { grid-template-columns: minmax(0, 1fr); } dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 460px) { .wrap { width: calc(100% - 36px); } dl { grid-template-columns: 1fr; gap: 24px; } }
