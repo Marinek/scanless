@@ -291,24 +291,13 @@ struct DocumentSidebar: View {
     @State private var isImporting = false
 
     var body: some View {
-        List(selection: $selection) {
-            ForEach(Array(model.batch.documents.enumerated()), id: \.element.id) { index, document in
-                DocumentRow(model: model, document: document, number: index + 1)
-                    .tag(document.id)
-                    .contextMenu { menu(for: document) }
-                    .dropDestination(for: String.self) { items, _ in
-                        guard document.state.isEditable, let first = items.first,
-                              let id = UUID(uuidString: first) else { return false }
-                        model.change { $0.movePage(id, to: document.id, before: nil) }
-                        return true
-                    }
-            }
-        }
-        .overlay {
-            if model.batch.documents.isEmpty {
-                ContentUnavailableView("Noch keine Dokumente", systemImage: "tray",
-                                       description: Text("Scanne ein Blatt, zieh PDFs oder Bilder hierher oder lege oben ein Dokument an."))
-            }
+        // Untereinander statt übereinander: Bei voller Liste würden die Zeilen
+        // sonst hinter den Knöpfen durchscheinen und sie unlesbar machen.
+        VStack(spacing: 0) {
+            documentList
+            Divider()
+            addBar
+            footer
         }
         .overlay {
             if isDropTargeted {
@@ -332,10 +321,26 @@ struct DocumentSidebar: View {
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { importFiles(urls) }
         }
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 0) {
-                addBar
-                footer
+    }
+
+    private var documentList: some View {
+        List(selection: $selection) {
+            ForEach(Array(model.batch.documents.enumerated()), id: \.element.id) { index, document in
+                DocumentRow(model: model, document: document, number: index + 1)
+                    .tag(document.id)
+                    .contextMenu { menu(for: document) }
+                    .dropDestination(for: String.self) { items, _ in
+                        guard document.state.isEditable, let first = items.first,
+                              let id = UUID(uuidString: first) else { return false }
+                        model.change { $0.movePage(id, to: document.id, before: nil) }
+                        return true
+                    }
+            }
+        }
+        .overlay {
+            if model.batch.documents.isEmpty {
+                ContentUnavailableView("Noch keine Dokumente", systemImage: "tray",
+                                       description: Text("Scanne ein Blatt, zieh PDFs oder Bilder hierher oder lege unten ein Dokument an."))
             }
         }
     }
