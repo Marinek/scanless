@@ -87,4 +87,4 @@ Einmalig nötig: im Repo unter Settings › Pages als Quelle „GitHub Actions�
 
 ## Film
 
-Sprecher: computergenerierte Stimme „Thorsten“ ([Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice), Aufnahmen CC0, Modell von Piper). Musik: eigens für den Film erzeugt.
+Sprecherin: computergenerierte Stimme, [Supertonic 3](https://github.com/supertone-inc/supertonic) von Supertone (OpenRAIL-M). Musik: eigens für den Film erzeugt.
