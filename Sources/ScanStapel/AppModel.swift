@@ -178,6 +178,38 @@ final class AppModel: ObservableObject {
         return added
     }
 
+    // MARK: Aus Paperless bearbeiten
+
+    func paperless() throws -> PaperlessClient { try PaperlessClient(server: server, token: token) }
+
+    /// Holt die neueste Version eines Dokuments als Arbeitskopie in den Stapel.
+    /// In Paperless ändert sich dadurch nichts.
+    func openForEditing(_ id: Int) async throws {
+        guard let store else { return }
+        guard !scanner.isBusy else { throw UserError("Es wird gerade gescannt. Bitte danach noch einmal versuchen.") }
+        // Schon in Arbeit: die vorhandene Kopie zeigen, statt eine zweite anzulegen.
+        if let copy = batch.documents.first(where: { $0.origin?.documentID == id && $0.state.isEditable }) {
+            change { $0.reopen(copy.id) }
+            return
+        }
+        let client = try paperless()
+        let document = try await client.document(id)
+        if let obstacle = document.editObstacle { throw UserError(obstacle) }
+        var data = try await client.download(id, original: true)
+        if !PageStore.canImport(data) { data = try await client.download(id) } // z. B. Word: das PDF von Paperless
+        let file = data
+        let pages = try await Task.detached(priority: .userInitiated) {
+            try store.importOriginal(file, name: document.title)
+        }.value
+        change {
+            $0.add(ScanDocument(pages: pages, title: document.title, correspondentID: document.correspondentID,
+                                documentTypeID: document.documentTypeID, storagePathID: document.storagePathID,
+                                tagIDs: Set(document.tagIDs),
+                                origin: PaperlessOrigin(documentID: document.id, pageIDs: pages.map(\.id),
+                                                        archiveSerialNumber: document.archiveSerialNumber)))
+        }
+    }
+
     // MARK: Stapel
 
     /// Jede Änderung läuft hier durch: speichern und verwaiste Bilder löschen.
@@ -219,7 +251,13 @@ final class AppModel: ObservableObject {
               document.state.isEditable else { return }
         var asn: Int?
         if template.style.kind == .asn {
-            if let existing = document.archiveSerialNumber {
+            if let origin = document.origin {
+                guard let number = origin.archiveSerialNumber else {
+                    errorMessage = "Dieses Dokument hat in Paperless keine Archivnummer. Sie lässt sich nur dort vergeben."
+                    return
+                }
+                asn = number
+            } else if let existing = document.archiveSerialNumber {
                 asn = existing
             } else {
                 let used = batch.usedASNs
@@ -251,7 +289,9 @@ final class AppModel: ObservableObject {
     }
 
     func removeStamp(_ stampID: UUID, from pageID: UUID) {
-        let asn = batch.page(pageID)?.stamps.first { $0.id == stampID }?.asn
+        // Die Nummer eines vorhandenen Dokuments wird nie wieder frei.
+        let isCopy = batch.documents.first { $0.pages.contains { $0.id == pageID } }?.origin != nil
+        let asn = isCopy ? nil : batch.page(pageID)?.stamps.first { $0.id == stampID }?.asn
         change { $0.editPage(pageID) { $0.stamps.removeAll { $0.id == stampID } } }
         if let asn, asn == nextASN - 1, !batch.usedASNs.contains(asn) { nextASN = asn }
     }
@@ -329,7 +369,10 @@ final class AppModel: ObservableObject {
     }
 
     /// Leere Dokumente bleiben zurück; ein PDF ohne Seiten ergibt keinen Sinn.
-    var uploadable: [ScanDocument] { batch.documents.filter { $0.state.isEditable && !$0.pages.isEmpty } }
+    /// Ebenso Arbeitskopien, an denen nichts geändert wurde.
+    var uploadable: [ScanDocument] {
+        batch.documents.filter { $0.state.isEditable && !$0.pages.isEmpty && $0.hasChanges }
+    }
 
     /// Sendet alle offenen Dokumente. Vorher wird geprüft, ob ihre Archivnummern
     /// in Paperless schon vergeben sind; dann wird gewarnt statt gesendet.
@@ -368,14 +411,20 @@ final class AppModel: ObservableObject {
             guard let document = batch.document(id), document.state.isEditable else { continue }
             change { $0.setState(.uploading, for: id) }
             do {
-                let pages = document.pages.map { (url: store.url($0), page: $0) }
-                let pdf = try await Task.detached { try PDFBuilder.build(pages: pages) }.value
+                let pdf = try await Task.detached { try PDFBuilder.build(pages: document.pages, in: store) }.value
                 let title = document.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                let taskID = try await client.upload(UploadRequest(
-                    pdf: pdf, fileName: FileNaming.pdfName(title: title), title: title,
-                    correspondentID: document.correspondentID, documentTypeID: document.documentTypeID,
-                    storagePathID: document.storagePathID, tagIDs: document.tagIDs.sorted(),
-                    archiveSerialNumber: document.archiveSerialNumber))
+                let taskID: String
+                if let origin = document.origin {
+                    taskID = try await client.uploadVersion(of: origin.documentID, pdf: pdf,
+                                                            fileName: FileNaming.pdfName(title: title),
+                                                            label: "Bearbeitet mit Scanless")
+                } else {
+                    taskID = try await client.upload(UploadRequest(
+                        pdf: pdf, fileName: FileNaming.pdfName(title: title), title: title,
+                        correspondentID: document.correspondentID, documentTypeID: document.documentTypeID,
+                        storagePathID: document.storagePathID, tagIDs: document.tagIDs.sorted(),
+                        archiveSerialNumber: document.archiveSerialNumber))
+                }
                 change { $0.setState(.processing(taskID: taskID), for: id) }
                 watch(id, taskID: taskID, client: client)
             } catch {
@@ -389,7 +438,8 @@ final class AppModel: ObservableObject {
     private func findASNConflicts(client: PaperlessClient) async -> [ASNConflict] {
         var conflicts: [ASNConflict] = []
         for document in uploadable {
-            guard let asn = document.archiveSerialNumber,
+            // Das Etikett einer Arbeitskopie trägt die Nummer ihres Originals.
+            guard document.origin == nil, let asn = document.archiveSerialNumber,
                   (try? await client.isASNTaken(asn)) == true else { continue }
             let number = (batch.documents.firstIndex { $0.id == document.id } ?? 0) + 1
             let title = document.title.trimmingCharacters(in: .whitespacesAndNewlines)

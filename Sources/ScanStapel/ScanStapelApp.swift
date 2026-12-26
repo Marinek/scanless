@@ -33,6 +33,13 @@ struct ScanStapelApp: App {
         .defaultLaunchBehavior(.presented)
         .windowResizability(.contentMinSize)
 
+        Window("Paperless-Archiv", id: "archive") {
+            ArchiveView(model: appDelegate.model)
+                .frame(minWidth: 720, minHeight: 460)
+        }
+        .defaultSize(width: 1100, height: 800)
+        .defaultLaunchBehavior(.suppressed)
+
         Settings {
             SettingsView(model: appDelegate.model, scanner: appDelegate.model.scanner)
         }

@@ -323,6 +323,101 @@ final class UpdateTests: XCTestCase {
     }
 }
 
+final class WorkingCopyTests: XCTestCase {
+    private func copy(_ names: String...) -> ScanDocument {
+        let pages = names.map(page)
+        return ScanDocument(pages: pages, title: "Vertrag", correspondentID: 1, tagIDs: [2],
+                            origin: PaperlessOrigin(documentID: 42, pageIDs: pages.map(\.id)))
+    }
+
+    func testChangesAreDetected() {
+        let original = copy("a", "b")
+        XCTAssertFalse(original.hasChanges)
+        var b = Batch(); b.add(original)
+        b.append([page("c")])
+        XCTAssertTrue(b.documents[0].hasChanges)
+        b.removePage(b.documents[0].pages[2].id)
+        XCTAssertFalse(b.documents[0].hasChanges)
+        b.rotatePage(original.pages[0].id)
+        XCTAssertTrue(b.documents[0].hasChanges)
+        b.rotatePage(original.pages[0].id, by: -90)
+        b.movePage(original.pages[1].id, to: original.id, before: original.pages[0].id)
+        XCTAssertTrue(b.documents[0].hasChanges)
+    }
+
+    func testSplitKeepsOriginOnFirstPart() {
+        let original = copy("a", "b", "c")
+        var b = Batch(); b.add(original)
+        b.split(before: original.pages[1].id)
+        XCTAssertEqual(b.documents.map { $0.origin?.documentID }, [42, nil])
+        XCTAssertTrue(b.documents[0].hasChanges)
+        XCTAssertEqual(b.documents[1].title, "Vertrag (Teil 2)")
+        XCTAssertEqual(b.documents[1].correspondentID, 1)
+        XCTAssertEqual(b.documents[1].tagIDs, [2])
+    }
+
+    func testMergeProtectsWorkingCopy() {
+        var b = Batch(documents: [ScanDocument(pages: [page("x")], title: "Neu", tagIDs: [9]), copy("a"), ScanDocument(pages: [page("y")], tagIDs: [8])])
+        XCTAssertFalse(b.canMergeWithPrevious(b.documents[1].id))
+        b.mergeWithPrevious(b.documents[2].id)
+        XCTAssertEqual(b.documents[1].pages.map(\.fileName), ["a", "y"])
+        XCTAssertEqual(b.documents[1].tagIDs, [2])
+        XCTAssertEqual(b.documents[1].origin?.documentID, 42)
+    }
+
+    func testSourceFilesSurviveAndMissingPagesAreReported() throws {
+        var doc = copy("a", "b")
+        doc.pages[0].source = PDFSource(fileName: "o.pdf", index: 0)
+        var b = Batch(documents: [doc])
+        XCTAssertEqual(b.allFileNames, ["a", "b", "o.pdf"])
+        XCTAssertEqual(try JSONDecoder().decode(Batch.self, from: JSONEncoder().encode(b)), b)
+        b.restore { $0 != "o.pdf" }
+        XCTAssertEqual(b.documents[0].pages.map(\.fileName), ["b"])
+        guard case .failed = b.documents[0].state else { return XCTFail() }
+    }
+}
+
+/// Beim Bearbeiten darf kein Aufruf ein vorhandenes Dokument ändern oder löschen.
+final class ArchiveRequestTests: XCTestCase {
+    private final class Server: HTTPTransport, @unchecked Sendable {
+        var log: [String] = []
+        var body = ""
+        var old = false
+        func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            log.append(request.httpMethod! + " " + request.url!.absoluteString.replacingOccurrences(of: "http://localhost/api/", with: ""))
+            body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+            let doc = #"{"id":5,"title":"T","created":"2026-12-01","correspondent":null,"document_type":1,"storage_path":null,"tags":[3],"archive_serial_number":7,"page_count":2,"user_can_change":true"#
+                + (old ? "}" : #","versions":[{"id":5,"added":"2026-12-01T00:00:00Z","version_label":null,"checksum":"x","is_root":true}]}"#)
+            let path = request.url!.path
+            let answer = path.contains("update_version") ? "\"\(UUID().uuidString)\""
+                : path.hasSuffix("/5") || path.hasSuffix("/5/") ? doc : #"{"count":1,"next":null,"results":["# + doc + "]}"
+            return (Data(answer.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    func testEditingOnlyAppendsVersion() async throws {
+        let server = Server()
+        let client = try PaperlessClient(server: "http://localhost", token: "x", transport: server)
+        let found = try await client.search(" Miete ")
+        XCTAssertNil(found.results[0].editObstacle)
+        _ = try await client.document(5)
+        _ = try await client.download(5, original: true)
+        _ = try await client.uploadVersion(of: 5, pdf: Data("%PDF".utf8), fileName: "T.pdf", label: "Bearbeitet")
+        XCTAssertEqual(server.log, [
+            "GET documents/?page=1&page_size=50&truncate_content=true&text=Miete",
+            "GET documents/5/", "GET documents/5/download/?original=true", "POST documents/5/update_version/",
+        ])
+        XCTAssertTrue(server.body.contains("name=\"version_label\"\r\n\r\nBearbeitet\r\n"))
+    }
+
+    func testOldServerCanSearchButNotEdit() async throws {
+        let server = Server(); server.old = true
+        let found = try await PaperlessClient(server: "http://localhost", token: "x", transport: server).search("Miete")
+        XCTAssertTrue(server.log.last!.hasSuffix("title_content=Miete"))
+        XCTAssertNotNil(found.results[0].editObstacle)
+    }
+}
+
 final class ScanGeometryTests: XCTestCase {
     private let feeder = ScanGeometry.feederUnit, flatbed = ScanGeometry.flatbedUnit
 

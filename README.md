@@ -69,6 +69,14 @@ Quelle und Beidseitig werden pro Scanner gespeichert.
 
 Nicht gesendete Seiten bleiben nach einem Neustart erhalten (`~/Library/Application Support/ScanStapel`).
 
+## Dokumente aus Paperless bearbeiten
+
+⌘F öffnet das Paperless-Archiv: Volltextsuche links, Dokument rechts, frühere Versionen über das Menü oben.
+„Bearbeiten“ holt eine Arbeitskopie der neuesten Version in den Stapel. Dort lassen sich Seiten dazuscannen, verschieben,
+drehen, stempeln, löschen und abtrennen. „Senden“ hängt das Ergebnis als **neue Version** an das Dokument an;
+Original und frühere Versionen bleiben unverändert in Paperless. Abgetrennte Teile werden neue Dokumente.
+Braucht Paperless-ngx 3 oder neuer. Lesen und Suchen geht auch mit älteren Servern.
+
 ## Updates
 
 Beim Start sucht Scanless auf GitHub nach einer neuen Version und zeigt, was sich geändert hat. Du entscheidest:

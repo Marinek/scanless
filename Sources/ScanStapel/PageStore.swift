@@ -1,5 +1,6 @@
 import AppKit
 import ImageIO
+import PDFKit
 import ScanCore
 import UniformTypeIdentifiers
 
@@ -8,6 +9,8 @@ import UniformTypeIdentifiers
 struct PageStore {
     let folder: URL
     private var batchFile: URL { folder.appendingPathComponent("stapel.json") }
+
+    init(folder: URL) { self.folder = folder }
 
     init() throws {
         let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
@@ -56,6 +59,64 @@ struct PageStore {
             throw ImportError.unsupported(source.lastPathComponent)
         }
         return [try store(image, dpi: Self.dpiFittingA4(image))]
+    }
+
+    /// PDF oder einzelnes Bild? Mehrseitige TIFFs nicht: Beim Bildimport gingen Seiten verloren.
+    static func canImport(_ data: Data) -> Bool {
+        if data.prefix(1024).range(of: Data("%PDF".utf8)) != nil { return true }
+        return CGImageSourceCreateWithData(data as CFData, nil).map { CGImageSourceGetCount($0) == 1 } ?? false
+    }
+
+    /// Übernimmt eine Datei aus Paperless als Arbeitskopie. PDF-Seiten bleiben
+    /// erhalten, das Bild dient nur der Anzeige. Läuft synchron.
+    func importOriginal(_ data: Data, name: String) throws -> [ScanPage] {
+        guard data.prefix(1024).range(of: Data("%PDF".utf8)) != nil else {
+            // Kein PDF, etwa ein Foto: über den normalen Bildimport.
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: file) }
+            try data.write(to: file)
+            return try importFile(file)
+        }
+        guard let pdf = PDFDocument(data: data) else { throw ImportError.unsupported(name) }
+        guard !pdf.isEncrypted else { throw ImportError.protected(name) }
+        guard pdf.pageCount > 0 else { throw ImportError.empty(name) }
+        let fileName = UUID().uuidString + ".pdf"
+        let file = folder.appendingPathComponent(fileName)
+        try data.write(to: file)
+        var pages: [ScanPage] = []
+        do {
+            for index in 0..<pdf.pageCount {
+                try autoreleasepool {
+                    guard let page = pdf.page(at: index) else { throw ImportError.cannotRender }
+                    var scan = try store(render(page, dpi: Self.pdfDPI), dpi: Double(Self.pdfDPI))
+                    scan.source = PDFSource(fileName: fileName, index: index)
+                    pages.append(scan)
+                }
+            }
+        } catch {
+            delete(Set(pages.map(\.fileName) + [fileName]))
+            throw error
+        }
+        return pages
+    }
+
+    /// Wie `render(_: CGPDFPage)`, aber mit Anmerkungen und Formularinhalten.
+    private func render(_ page: PDFPage, dpi: Int) throws -> CGImage {
+        let points = PDFBuilder.visibleSize(page)
+        let scale = CGFloat(dpi) / 72
+        let width = Int((points.width * scale).rounded()), height = Int((points.height * scale).rounded())
+        guard width > 0, height > 0,
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            throw ImportError.cannotRender
+        }
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.scaleBy(x: scale, y: scale)
+        page.draw(with: .cropBox, to: context)
+        guard let image = context.makeImage() else { throw ImportError.cannotRender }
+        return image
     }
 
     private static let pdfDPI = 200
@@ -107,11 +168,12 @@ struct PageStore {
     }
 
     enum ImportError: LocalizedError {
-        case unsupported(String), empty(String), cannotRender
+        case unsupported(String), empty(String), protected(String), cannotRender
 
         var errorDescription: String? {
             switch self {
             case .unsupported(let name): return "„\(name)“ ist weder PDF noch Bild."
+            case .protected(let name): return "„\(name)“ ist geschützt und lässt sich nicht bearbeiten."
             case .empty(let name): return "„\(name)“ enthält keine Seiten."
             case .cannotRender: return "Die Seite konnte nicht übernommen werden."
             }
@@ -147,6 +209,70 @@ enum PDFBuilderError: LocalizedError {
 }
 
 enum PDFBuilder {
+    /// PDF aus den Seiten eines Dokuments. Seiten aus Paperless werden
+    /// unverändert übernommen, nur gescannte entstehen aus Bildern.
+    static func build(pages: [ScanPage], in store: PageStore) throws -> Data {
+        guard pages.contains(where: { $0.source != nil }) else {
+            return try build(pages: pages.map { (url: store.url($0), page: $0) })
+        }
+        let result = PDFDocument()
+        // Die Quellen müssen leben, bis das neue PDF geschrieben ist.
+        var sources: [String: PDFDocument] = [:]
+        var parts: [PDFDocument] = []
+        for (number, page) in pages.enumerated() {
+            let new: PDFPage?
+            if let source = page.source {
+                if sources[source.fileName] == nil {
+                    sources[source.fileName] = PDFDocument(url: store.folder.appendingPathComponent(source.fileName))
+                }
+                guard let copy = sources[source.fileName]?.page(at: source.index)?.copy() as? PDFPage else {
+                    throw PDFBuilderError.unreadablePage(number + 1)
+                }
+                copy.rotation = (copy.rotation + page.rotation) % 360
+                if page.stamps.isEmpty {
+                    new = copy
+                } else {
+                    let part = PDFDocument(data: try stamped(copy, page.stamps))
+                    part.map { parts.append($0) }
+                    new = part?.page(at: 0)
+                }
+            } else {
+                let part = PDFDocument(data: try build(pages: [(url: store.url(page), page: page)]))
+                part.map { parts.append($0) }
+                new = part?.page(at: 0)
+            }
+            guard let new else { throw PDFBuilderError.unreadablePage(number + 1) }
+            result.insert(new, at: number)
+        }
+        let data = withExtendedLifetime((sources, parts)) { result.dataRepresentation() }
+        // Lieber gar nicht senden als eine Version, der Seiten fehlen.
+        guard let data, PDFDocument(data: data)?.pageCount == pages.count else { throw PDFBuilderError.cannotCreate }
+        return data
+    }
+
+    /// Größe der Seite in Punkt, so wie sie zu sehen ist.
+    static func visibleSize(_ page: PDFPage) -> CGSize {
+        let box = page.bounds(for: .cropBox)
+        return page.rotation % 180 != 0 ? CGSize(width: box.height, height: box.width) : box.size
+    }
+
+    /// Zeichnet die Seite samt Text in ein neues PDF und legt die Stempel darüber.
+    private static func stamped(_ page: PDFPage, _ stamps: [PlacedStamp]) throws -> Data {
+        let output = NSMutableData()
+        let size = visibleSize(page)
+        var box = CGRect(origin: .zero, size: size)
+        guard let consumer = CGDataConsumer(data: output as CFMutableData),
+              let context = CGContext(consumer: consumer, mediaBox: &box, nil) else { throw PDFBuilderError.cannotCreate }
+        context.beginPage(mediaBox: &box)
+        context.saveGState()
+        page.draw(with: .cropBox, to: context)
+        context.restoreGState()
+        drawStamps(stamps, in: context, pageWidth: size.width, pageHeight: size.height)
+        context.endPage()
+        context.closePDF()
+        return output as Data
+    }
+
     static func build(pages: [(url: URL, page: ScanPage)]) throws -> Data {
         let output = NSMutableData()
         guard let consumer = CGDataConsumer(data: output as CFMutableData),

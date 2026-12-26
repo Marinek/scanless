@@ -1,5 +1,27 @@
 import Foundation
 
+/// Seite in einer PDF-Datei aus Paperless.
+public struct PDFSource: Codable, Equatable, Sendable {
+    public var fileName: String
+    /// Ab 0 gezählt.
+    public var index: Int
+    public init(fileName: String, index: Int) { self.fileName = fileName; self.index = index }
+}
+
+/// Das Paperless-Dokument, von dem ein Eintrag im Stapel eine Arbeitskopie ist.
+/// Gesendet wird sie als neue Version; das Original bleibt unangetastet.
+public struct PaperlessOrigin: Codable, Equatable, Sendable {
+    public let documentID: Int
+    /// Die Seiten beim Öffnen, um Änderungen zu erkennen.
+    public let pageIDs: [UUID]
+    public let archiveSerialNumber: Int?
+    public init(documentID: Int, pageIDs: [UUID], archiveSerialNumber: Int? = nil) {
+        self.documentID = documentID
+        self.pageIDs = pageIDs
+        self.archiveSerialNumber = archiveSerialNumber
+    }
+}
+
 public struct ScanPage: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public var fileName: String
@@ -9,16 +31,21 @@ public struct ScanPage: Identifiable, Codable, Equatable, Sendable {
     public var dpi: Double
     /// Virtuelle Stempel; sie landen beim Senden im PDF, das Bild bleibt unverändert.
     public var stamps: [PlacedStamp]
+    /// Kommt die Seite aus einem PDF, ist `fileName` nur die Vorschau. Ins neue
+    /// PDF wandert die ursprüngliche Seite, mit Text und voller Qualität.
+    public var source: PDFSource?
 
-    public init(id: UUID = UUID(), fileName: String, rotation: Int = 0, dpi: Double, stamps: [PlacedStamp] = []) {
+    public init(id: UUID = UUID(), fileName: String, rotation: Int = 0, dpi: Double, stamps: [PlacedStamp] = [],
+                source: PDFSource? = nil) {
         self.id = id
         self.fileName = fileName
         self.rotation = rotation
         self.dpi = dpi
         self.stamps = stamps
+        self.source = source
     }
 
-    private enum CodingKeys: String, CodingKey { case id, fileName, rotation, dpi, stamps }
+    private enum CodingKeys: String, CodingKey { case id, fileName, rotation, dpi, stamps, source }
 
     /// Stapel aus älteren Versionen haben noch keine Stempel.
     public init(from decoder: Decoder) throws {
@@ -28,6 +55,7 @@ public struct ScanPage: Identifiable, Codable, Equatable, Sendable {
         rotation = try c.decode(Int.self, forKey: .rotation)
         dpi = try c.decode(Double.self, forKey: .dpi)
         stamps = try c.decodeIfPresent([PlacedStamp].self, forKey: .stamps) ?? []
+        source = try c.decodeIfPresent(PDFSource.self, forKey: .source)
     }
 }
 
@@ -62,10 +90,12 @@ public struct ScanDocument: Identifiable, Codable, Equatable, Sendable {
     public var storagePathID: Int?
     public var tagIDs: Set<Int>
     public var state: UploadState
+    /// Gesetzt bei Arbeitskopien vorhandener Paperless-Dokumente.
+    public var origin: PaperlessOrigin?
 
     public init(id: UUID = UUID(), pages: [ScanPage] = [], title: String = "",
                 correspondentID: Int? = nil, documentTypeID: Int? = nil, storagePathID: Int? = nil,
-                tagIDs: Set<Int> = [], state: UploadState = .draft) {
+                tagIDs: Set<Int> = [], state: UploadState = .draft, origin: PaperlessOrigin? = nil) {
         self.id = id
         self.pages = pages
         self.title = title
@@ -74,6 +104,13 @@ public struct ScanDocument: Identifiable, Codable, Equatable, Sendable {
         self.storagePathID = storagePathID
         self.tagIDs = tagIDs
         self.state = state
+        self.origin = origin
+    }
+
+    /// Lohnt sich das Senden? Eine unveränderte Arbeitskopie ergibt keine neue Version.
+    public var hasChanges: Bool {
+        guard let origin else { return true }
+        return pages.map(\.id) != origin.pageIDs || pages.contains { $0.rotation != 0 || !$0.stamps.isEmpty }
     }
 
     /// Archivnummer aus dem ersten ASN-Etikett, wird beim Senden mitgegeben.
@@ -133,6 +170,12 @@ public struct Batch: Codable, Equatable, Sendable {
         return doc.id
     }
 
+    /// Legt eine Arbeitskopie aus Paperless in den Stapel und öffnet sie zum Weiterscannen.
+    public mutating func add(_ document: ScanDocument) {
+        documents.append(document)
+        openDocumentID = document.id
+    }
+
     /// "Dokument fertig": Die nächste Seite beginnt ein neues Dokument.
     public mutating func finishOpenDocument() { openDocumentID = nil }
 
@@ -144,11 +187,21 @@ public struct Batch: Codable, Equatable, Sendable {
     // MARK: Trennen, Zusammenfügen, Sortieren
 
     /// Trennt vor der angegebenen Seite. Metadaten bleiben beim ersten Teil.
+    /// Bei einer Arbeitskopie bleibt der erste Teil die neue Version; der zweite
+    /// wird ein neues Dokument und übernimmt die Metadaten als Vorschlag.
     public mutating func split(before pageID: UUID) {
         guard let at = locate(page: pageID), at.page > 0, documents[at.doc].state.isEditable else { return }
         let tail = Array(documents[at.doc].pages[at.page...])
         documents[at.doc].pages.removeSubrange(at.page...)
-        let new = ScanDocument(pages: tail)
+        var new = ScanDocument(pages: tail)
+        if documents[at.doc].origin != nil {
+            let head = documents[at.doc]
+            new.title = head.title.isEmpty ? "" : head.title + " (Teil 2)"
+            new.correspondentID = head.correspondentID
+            new.documentTypeID = head.documentTypeID
+            new.storagePathID = head.storagePathID
+            new.tagIDs = head.tagIDs
+        }
         documents.insert(new, at: at.doc + 1)
         // Weitergescannt wird am Ende, also am hinteren Teil.
         if openDocumentID == documents[at.doc].id { openDocumentID = new.id }
@@ -156,7 +209,8 @@ public struct Batch: Codable, Equatable, Sendable {
 
     public func canMergeWithPrevious(_ id: UUID) -> Bool {
         guard let i = editableIndex(id), i > 0 else { return false }
-        return documents[i - 1].state.isEditable
+        // Eine Arbeitskopie verlöre dabei die Verbindung zu ihrem Original.
+        return documents[i - 1].state.isEditable && documents[i].origin == nil
     }
 
     /// Fügt ein Dokument mit dem darüberliegenden zusammen. Leere Felder des
@@ -165,12 +219,14 @@ public struct Batch: Codable, Equatable, Sendable {
         guard canMergeWithPrevious(id), let i = index(id) else { return }
         let lower = documents.remove(at: i)
         documents[i - 1].pages += lower.pages
+        if openDocumentID == lower.id { openDocumentID = documents[i - 1].id }
+        // Die Metadaten einer Arbeitskopie gehören dem Original in Paperless.
+        guard documents[i - 1].origin == nil else { return }
         if documents[i - 1].title.isEmpty { documents[i - 1].title = lower.title }
         if documents[i - 1].correspondentID == nil { documents[i - 1].correspondentID = lower.correspondentID }
         if documents[i - 1].documentTypeID == nil { documents[i - 1].documentTypeID = lower.documentTypeID }
         if documents[i - 1].storagePathID == nil { documents[i - 1].storagePathID = lower.storagePathID }
         documents[i - 1].tagIDs.formUnion(lower.tagIDs)
-        if openDocumentID == lower.id { openDocumentID = documents[i - 1].id }
     }
 
     /// Verschiebt eine Seite vor eine andere Seite oder ans Ende eines Dokuments.
@@ -281,9 +337,12 @@ public struct Batch: Codable, Equatable, Sendable {
     public mutating func restore(fileExists: (String) -> Bool) {
         var emptied: Set<UUID> = []
         for i in documents.indices {
-            let hadPages = !documents[i].pages.isEmpty
-            documents[i].pages.removeAll { !fileExists($0.fileName) }
+            let hadPages = !documents[i].pages.isEmpty, pageCount = documents[i].pages.count
+            documents[i].pages.removeAll { !fileExists($0.fileName) || $0.source.map { !fileExists($0.fileName) } == true }
             if hadPages && documents[i].pages.isEmpty { emptied.insert(documents[i].id) }
+            if documents[i].origin != nil, documents[i].pages.count < pageCount {
+                documents[i].state = .failed(message: "Von dieser Arbeitskopie fehlen Seiten auf der Festplatte. Bitte verwerfen und in Paperless neu öffnen.")
+            }
             if documents[i].state == .uploading {
                 documents[i].state = .failed(message: "Der Upload wurde unterbrochen. Bitte erst in Paperless nachsehen, ob das Dokument schon da ist.")
             }
@@ -293,7 +352,7 @@ public struct Batch: Codable, Equatable, Sendable {
     }
 
     public var allFileNames: Set<String> {
-        Set(documents.flatMap { $0.pages.map(\.fileName) })
+        Set(documents.flatMap { $0.pages.flatMap { [$0.fileName, $0.source?.fileName].compactMap { $0 } } })
     }
 }
 

@@ -13,6 +13,7 @@ struct ContentView: View {
     /// nil = die neueste Seite des Dokuments zeigen.
     @State private var selectedPageID: UUID?
     @State private var showInspector = true
+    @Environment(\.openWindow) private var openWindow
     @State private var showHelp = false
     @State private var documentToDelete: UUID?
 
@@ -181,7 +182,7 @@ struct ContentView: View {
     /// Tab-Reihenfolge über alle bearbeitbaren Dokumente. Nach den Tags des
     /// letzten Dokuments endet die Eingabe, damit die Scan-Tasten wieder greifen.
     private func moveFocus(from current: FocusTarget, forward: Bool) {
-        let order = model.batch.documents.filter { $0.state.isEditable }.flatMap { doc in
+        let order = model.batch.documents.filter { $0.state.isEditable && $0.origin == nil }.flatMap { doc in
             MetaField.allCases.map { FocusTarget(document: doc.id, field: $0) }
         }
         let next = order.firstIndex(of: current).map { $0 + (forward ? 1 : -1) }
@@ -200,6 +201,11 @@ struct ContentView: View {
             ScannerStatus(scanner: scanner)
         }
         ToolbarItemGroup(placement: .primaryAction) {
+            Button { openWindow(id: "archive") } label: {
+                Label("Paperless durchsuchen", systemImage: "magnifyingglass")
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            .help("Dokumente in Paperless suchen, lesen und bearbeiten (⌘F)")
             SettingsLink {
                 Label("Einstellungen", systemImage: "gearshape")
             }
@@ -471,6 +477,7 @@ struct DocumentRow: View {
            let name = model.lookups.correspondents.first(where: { $0.id == id })?.name {
             parts.append(name)
         }
+        if document.origin != nil { parts.insert(document.hasChanges ? "Neue Version" : "Aus Paperless", at: 0) }
         return parts.joined(separator: " · ")
     }
 
@@ -925,6 +932,7 @@ struct DocumentInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
+                if document.origin != nil { originNote }
                 VStack(alignment: .leading, spacing: 18) {
                     section("Titel") {
                         KeyField(placeholder: "Titel (optional)", text: field(\.title),
@@ -938,7 +946,8 @@ struct DocumentInspector: View {
                     lookupSection(.storagePath, title: "Speicherpfad")
                     lookupSection(.tags, title: "Tags")
                 }
-                .disabled(!editable)
+                // Bei einer Arbeitskopie gehören die Angaben dem Original in Paperless.
+                .disabled(!editable || document.origin != nil)
 
                 section("Stempel") {
                     StampPalette(model: model, pageID: pageID, pageNumber: pageNumber, editable: editable)
@@ -971,6 +980,21 @@ struct DocumentInspector: View {
             }
             badge
         }
+    }
+
+    private var originNote: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(document.hasChanges ? "Wird als neue Version gesendet" : "Noch nichts geändert",
+                  systemImage: "clock.arrow.circlepath")
+                .font(.headline)
+            Text("Das ist eine Arbeitskopie aus Paperless. Seiten kannst du dazuscannen, verschieben, drehen, löschen oder abtrennen. Das Original bleibt als frühere Version erhalten. Abgetrennte Seiten werden ein neues Dokument.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.accentColor.opacity(0.1)))
     }
 
     /// Eingegebener Titel, sonst „Dokument N“.

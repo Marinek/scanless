@@ -51,6 +51,50 @@ extension Array where Element == NamedItem {
     }
 }
 
+/// Ein Dokument in Paperless, wie es Suche und Einzelabruf liefern.
+public struct PaperlessDocument: Identifiable, Decodable, Equatable, Sendable {
+    public struct Version: Identifiable, Decodable, Equatable, Sendable {
+        public let id: Int
+        public let added: String?
+        public let label: String?
+        public let isRoot: Bool
+        enum CodingKeys: String, CodingKey { case id, added, label = "version_label", isRoot = "is_root" }
+    }
+
+    public let id: Int
+    public let title: String
+    /// Datum als „2026-12-27“, bei älteren Servern mit Uhrzeit dahinter.
+    public let created: String?
+    public let correspondentID: Int?
+    public let documentTypeID: Int?
+    public let storagePathID: Int?
+    public let tagIDs: [Int]
+    public let archiveSerialNumber: Int?
+    public let pageCount: Int?
+    /// nil, wenn der Server noch keine Versionen kennt (vor Paperless 3).
+    public let versions: [Version]?
+    let userCanChange: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, created, correspondentID = "correspondent", documentTypeID = "document_type"
+        case storagePathID = "storage_path", tagIDs = "tags", archiveSerialNumber = "archive_serial_number"
+        case pageCount = "page_count", versions, userCanChange = "user_can_change"
+    }
+
+    /// Warum sich keine neue Version anlegen lässt; nil = es geht.
+    public var editObstacle: String? {
+        if versions == nil { return "Dein Paperless kennt noch keine Dokumentversionen. Dafür ist Paperless-ngx 3 nötig." }
+        if userCanChange == false { return "Dein Paperless-Benutzer darf dieses Dokument nicht ändern." }
+        return nil
+    }
+}
+
+public struct DocumentResults: Decodable, Sendable {
+    public let count: Int
+    public let next: String?
+    public let results: [PaperlessDocument]
+}
+
 public struct UploadRequest: Sendable {
     public var pdf: Data
     public var fileName: String
@@ -225,8 +269,67 @@ public struct PaperlessClient: Sendable {
         if let asn = upload.archiveSerialNumber { form.add("archive_serial_number", String(asn)) }
         form.addFile("document", fileName: upload.fileName, mimeType: "application/pdf", data: upload.pdf)
 
-        let data = try await call("api/documents/post_document/", method: "POST",
-                                  body: form.finish(), contentType: form.contentType)
+        return try taskID(try await call("api/documents/post_document/", method: "POST",
+                                         body: form.finish(), contentType: form.contentType))
+    }
+
+    // MARK: Archiv
+    // Dokumente in Paperless werden nur gelesen. Der einzige schreibende Aufruf
+    // für ein vorhandenes Dokument ist `uploadVersion`; er hängt eine Datei an.
+
+    /// Sucht in Titel und Inhalt. Ohne Begriff kommen die zuletzt hinzugefügten.
+    public func search(_ text: String, page: Int = 1) async throws -> DocumentResults {
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let results = try await search(term, parameter: "text", page: page)
+        // Vor Paperless 3 heißt der Parameter anders; „text“ würde dort ignoriert.
+        if !term.isEmpty, let first = results.results.first, first.versions == nil {
+            return try await search(term, parameter: "title_content", page: page)
+        }
+        return results
+    }
+
+    private func search(_ term: String, parameter: String, page: Int) async throws -> DocumentResults {
+        var query = [
+            URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "page_size", value: "50"),
+            URLQueryItem(name: "truncate_content", value: "true"),
+        ]
+        query.append(term.isEmpty ? URLQueryItem(name: "ordering", value: "-added") : URLQueryItem(name: parameter, value: term))
+        return try decode(try await call("api/documents/", query: query))
+    }
+
+    public func document(_ id: Int) async throws -> PaperlessDocument {
+        try decode(try await call("api/documents/\(id)/"))
+    }
+
+    /// Datei eines Dokuments, ohne `version` die neueste. `original` liefert die
+    /// hochgeladene Datei statt der von Paperless aufbereiteten.
+    public func download(_ id: Int, version: Int? = nil, original: Bool = false) async throws -> Data {
+        var query: [URLQueryItem] = []
+        if let version { query.append(URLQueryItem(name: "version", value: String(version))) }
+        if original { query.append(URLQueryItem(name: "original", value: "true")) }
+        return try await call("api/documents/\(id)/download/", query: query)
+    }
+
+    public func thumbnail(_ id: Int) async throws -> Data {
+        try await call("api/documents/\(id)/thumb/")
+    }
+
+    /// Hängt ein PDF als neue Version an ein Dokument an. Alle bisherigen
+    /// Versionen bleiben in Paperless erhalten. Liefert die Task-ID.
+    public func uploadVersion(of id: Int, pdf: Data, fileName: String, label: String) async throws -> String {
+        var form = MultipartForm()
+        form.add("version_label", String(label.prefix(64)))
+        form.addFile("document", fileName: fileName, mimeType: "application/pdf", data: pdf)
+        return try taskID(try await call("api/documents/\(id)/update_version/", method: "POST",
+                                         body: form.finish(), contentType: form.contentType))
+    }
+
+    private func decode<T: Decodable>(_ data: Data) throws -> T {
+        do { return try JSONDecoder().decode(T.self, from: data) } catch { throw PaperlessError.unexpectedAnswer }
+    }
+
+    private func taskID(_ data: Data) throws -> String {
         let answer = String(decoding: data, as: UTF8.self)
             .trimmingCharacters(in: CharacterSet(charactersIn: "\" \r\n"))
         guard UUID(uuidString: answer) != nil else { throw PaperlessError.unexpectedAnswer }

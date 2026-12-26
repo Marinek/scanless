@@ -10,5 +10,6 @@ let package = Package(
         // Die eigentliche Mac-App: Scanner, PDF, Oberfläche.
         .executableTarget(name: "ScanStapel", dependencies: ["ScanCore"]),
         .testTarget(name: "ScanCoreTests", dependencies: ["ScanCore"]),
+        .testTarget(name: "ScanStapelTests", dependencies: ["ScanStapel", "ScanCore"]),
     ]
 )

@@ -55,7 +55,7 @@ final class Updater: ObservableObject {
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             let (data, response) = try await URLSession.shared.data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                throw UpdateError("GitHub antwortet gerade nicht wie erwartet.")
+                throw UserError("GitHub antwortet gerade nicht wie erwartet.")
             }
             let newer = UpdateFeed.newer(than: current, in: try UpdateFeed.parse(data))
             guard let latest = newer.first else {
@@ -90,12 +90,12 @@ final class Updater: ObservableObject {
         defer { isInstalling = false }
         do {
             let bundle = Bundle.main.bundleURL
-            if let reason = UpdateInstaller.obstacle(at: bundle) ?? busyReason() { throw UpdateError(reason) }
+            if let reason = UpdateInstaller.obstacle(at: bundle) ?? busyReason() { throw UserError(reason) }
             let (zip, response) = try await URLSession.shared.download(from: release.download)
             defer { try? FileManager.default.removeItem(at: zip) }
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError("Der Download ist fehlgeschlagen.") }
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UserError("Der Download ist fehlgeschlagen.") }
             // Während des Ladens kann ein Scan begonnen haben.
-            if let reason = busyReason() { throw UpdateError(reason) }
+            if let reason = busyReason() { throw UserError(reason) }
             try UpdateInstaller.install(zip: zip, over: bundle, version: release.version.description, sha256: release.sha256)
             try UpdateInstaller.relaunchAfterExit(bundle)
             // Ein offener Dialog würde das Beenden sonst verhindern.

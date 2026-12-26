@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-struct UpdateError: LocalizedError {
+struct UserError: LocalizedError {
     let errorDescription: String?
     init(_ text: String) { errorDescription = text }
 }
@@ -24,9 +24,9 @@ enum UpdateInstaller {
     }
 
     static func install(zip: URL, over bundle: URL, version: String, sha256: String) throws {
-        if let obstacle = obstacle(at: bundle) { throw UpdateError(obstacle) }
+        if let obstacle = obstacle(at: bundle) { throw UserError(obstacle) }
         let digest = SHA256.hash(data: try Data(contentsOf: zip)).map { String(format: "%02x", $0) }.joined()
-        guard digest == sha256 else { throw UpdateError("Der Download ist beschädigt (Prüfsumme stimmt nicht).") }
+        guard digest == sha256 else { throw UserError("Der Download ist beschädigt (Prüfsumme stimmt nicht).") }
 
         // Auf demselben Volume, damit der Austausch nur ein Umbenennen ist.
         let files = FileManager.default
@@ -53,18 +53,18 @@ enum UpdateInstaller {
         let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures)
         guard SecStaticCodeCreateWithPath(new as CFURL, [], &code) == errSecSuccess, let code,
               SecStaticCodeCheckValidity(code, flags, nil) == errSecSuccess else {
-            throw UpdateError("Die Signatur der neuen Version ist ungültig.")
+            throw UserError("Die Signatur der neuen Version ist ungültig.")
         }
         let info = try plist(new), current = try plist(old)
         guard let id = info["CFBundleIdentifier"] as? String, id == current["CFBundleIdentifier"] as? String,
               info["CFBundleShortVersionString"] as? String == version else {
-            throw UpdateError("Der Download enthält nicht die erwartete Version.")
+            throw UserError("Der Download enthält nicht die erwartete Version.")
         }
         let needed = (info["LSMinimumSystemVersion"] as? String ?? "").split(separator: ".").compactMap { Int($0) }
         if let major = needed.first {
             let system = OperatingSystemVersion(majorVersion: major, minorVersion: needed.dropFirst().first ?? 0, patchVersion: 0)
             guard ProcessInfo.processInfo.isOperatingSystemAtLeast(system) else {
-                throw UpdateError("Die neue Version braucht macOS \(needed.map(String.init).joined(separator: ".")).")
+                throw UserError("Die neue Version braucht macOS \(needed.map(String.init).joined(separator: ".")).")
             }
         }
     }
@@ -81,7 +81,7 @@ enum UpdateInstaller {
         process.arguments = arguments
         try process.run()
         process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw UpdateError("Der Download lässt sich nicht entpacken.") }
+        guard process.terminationStatus == 0 else { throw UserError("Der Download lässt sich nicht entpacken.") }
     }
 
     /// Wartet im Hintergrund, bis diese App beendet ist, und öffnet sie dann neu.
