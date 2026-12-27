@@ -53,6 +53,7 @@
     down: I('<path d="M12 4v11M8 11l4 4 4-4M5 19h14"/>'),
     open: '<svg class="i open" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#0a7aff" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#0a7aff"/></svg>',
     done: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#28a745"/><path d="m7.500 12.300 3 3 6-6.300" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    spark: '<svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4c.8 5 2 6.200 7 7-5 .8-6.200 2-7 7-.8-5-2-6.200-7-7 5-.8 6.200-2 7-7zM18.500 2.500c.3 2 .9 2.600 3 3-2.100.4-2.700 1-3 3-.3-2-.9-2.600-3-3 2.100-.4 2.700-1 3-3zM18.500 15.500c.3 2 .9 2.600 3 3-2.100.4-2.700 1-3 3-.3-2-.9-2.600-3-3 2.100-.4 2.700-1 3-3z"/></svg>',
     find: I('<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>'),
     edit: I('<path d="M12 4H5v15h15v-7M10 14l.8-3.200L18.500 3.200l2.400 2.400-7.700 7.600z"/>'),
     spin: '<svg class="i spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="#c9ced1" stroke-width="3"/><path d="M12 3.500a8.500 8.500 0 0 1 8.500 8.500" fill="none" stroke="#6b7478" stroke-width="3" stroke-linecap="round"/></svg>',
@@ -151,6 +152,10 @@
       this.html(".sl-insp .card", s.insp || "");
       const send = this.$('.card [data-b="send"]');
       if (send) send.style.transform = `scale(${1 - 0.05 * ((s.press && s.press.send) || 0)})`;
+      const all = this.$('.card [data-b="all"]');
+      if (all) all.style.transform = `scale(${1 - 0.05 * ((s.press && s.press.all) || 0)})`;
+      const busy = this.$(".card .ai .spin");
+      if (busy) busy.style.transform = `rotate(${(s.t * 400) % 360}deg)`;
       this.html(".sl-arch", s.archive ? s.archive.html : "");
       const arch = this.$(".sl-arch");
       const av = s.archive ? s.archive.a : 0;
@@ -185,7 +190,7 @@
   }
 
   const field = (label, value, opt = {}) =>
-    `<label>${label}</label>${opt.chips ? `<div class="chips">${opt.chips.map((c) => `<i>${c}</i>`).join("")}</div>` : ""}<div class="f${opt.focus ? " on" : ""}${value ? "" : " ph"}">${value || opt.ph || ""}${opt.focus ? '<s class="caret"></s>' : ""}</div>${opt.list ? `<div class="sug">${opt.list.map((l, i) => `<div class="${i === 0 ? "hi" : ""}">${l}</div>`).join("")}</div>` : ""}`;
+    `<label>${label}</label>${opt.chips ? `<div class="chips">${opt.chips.map((c) => `<i>${c}</i>`).join("")}</div>` : ""}<div class="f${opt.focus ? " on" : ""}${value ? "" : " ph"}">${value || opt.ph || ""}${opt.focus ? '<s class="caret"></s>' : ""}</div>${opt.list ? `<div class="sug">${opt.list.map((l, i) => `<div class="${i === 0 ? "hi" : ""}">${l}</div>`).join("")}</div>` : ""}${opt.tips?.length ? `<div class="tips">${opt.tips.map((x) => `<i>${ICON.spark}${x}</i>`).join("")}</div>` : ""}`;
   function inspector(o) {
     const badge = o.badge === "open" ? `<p class="bd blue">${ICON.open}Offen, nimmt die nächste Seite auf</p>`
       : o.badge === "send" ? '<p class="bd">Paperless verarbeitet …</p>'
@@ -195,11 +200,13 @@
       return head + `<label>Stempel</label>` + ["in", "paid", "asn"].map((k, i) =>
         `<div class="tile">${STAMP[k]}</div><small>${["Eingang", "Bezahlt", "ASN"][i]}</small>`).join("") + '<p class="hint">Klicken: auf Seite 1 setzen. Oder auf die Seite ziehen.</p>';
     }
-    return head +
-      field("Titel", o.f?.title, { ph: "Titel (optional)", focus: o.focus === "title" }) +
-      field("Korrespondent", o.f?.corr, { ph: "Korrespondent suchen …", focus: o.focus === "corr", list: o.focus === "corr" ? o.list : null }) +
-      field("Dokumenttyp", o.f?.type, { ph: "Dokumenttyp suchen …", focus: o.focus === "type", list: o.focus === "type" ? o.list : null }) +
-      field("Tags", o.f?.tag, { ph: "Tag suchen …", focus: o.focus === "tag", chips: o.f?.tags, list: o.focus === "tag" ? o.list : null }) +
+    const ai = o.ai === "busy" ? `<p class="ai">${ICON.spin}Vorschläge werden ermittelt …</p>`
+      : o.ai === "ready" ? `<p class="ai"><span data-b="all">${ICON.spark}Alle Vorschläge übernehmen</span></p>` : "";
+    return head + ai +
+      field("Titel", o.f?.title, { ph: "Titel (optional)", focus: o.focus === "title", tips: o.tips?.title }) +
+      field("Korrespondent", o.f?.corr, { ph: "Korrespondent suchen …", focus: o.focus === "corr", list: o.focus === "corr" ? o.list : null, tips: o.tips?.corr }) +
+      field("Dokumenttyp", o.f?.type, { ph: "Dokumenttyp suchen …", focus: o.focus === "type", list: o.focus === "type" ? o.list : null, tips: o.tips?.type }) +
+      field("Tags", o.f?.tag, { ph: "Tag suchen …", focus: o.focus === "tag", chips: o.f?.tags, list: o.focus === "tag" ? o.list : null, tips: o.tips?.tag }) +
       `<div class="go"><span data-b="send" class="${o.off ? "off" : ""}">${ICON.send}${o.send || "An Paperless senden"}</span><span class="del">${ICON.trash}</span></div>` +
       (o.merge ? `<div class="mg">${ICON.merge}Mit vorigem Dokument zusammenfügen</div>` : "");
   }
@@ -362,12 +369,30 @@
     };
   }
 
+  // ---- Szene 7: Vorschläge der lokalen KI -------------------------------------
+  function sceneSuggestions(t) {
+    const readAt = 2.0, titleAt = 4.2, allAt = 6.6;
+    const ready = t >= readAt, titled = t >= titleAt, all = t >= allAt;
+    const f = { title: titled ? "Strom Dezember" : "", tags: [] };
+    if (all) { f.corr = "Stadtwerke Musterstadt"; f.type = "Rechnung"; f.tags = ["Strom", "Steuer 2026"]; }
+    const tips = ready && !all ? { title: titled ? [] : ["Strom Dezember"], corr: ["Stadtwerke Musterstadt"], type: ["Rechnung"], tag: ["Strom", "Steuer 2026"] } : null;
+    const name = f.title || "Dokument 1";
+    return {
+      t, sel: 0, strip: ["r1", "r2"], cur: 0, page: "r1",
+      docs: [{ k: 0, art: "r1", n: 2, title: name, sub: all ? "2 Seiten · Stadtwerke" : "2 Seiten", icon: "open" }],
+      press: { all: pulse(t, allAt - 0.1) },
+      insp: inspector({ title: name, badge: "open", f, tips, ai: !ready ? "busy" : all ? null : "ready" }),
+      cursor: mouse(t, [[0, 860, 640], [2.8, 860, 640], [3.9, 1010, 230], [4.7, 1010, 230], [6.2, 1060, 128], [7.2, 1060, 128], [8.6, 880, 660]], [titleAt - 0.1, allAt - 0.1]),
+    };
+  }
+
   const SCENES = {
     trennen: { fn: sceneSplitWhileScanning, dur: 10, still: 5.4, crop: [0, 0, 860, 810], alt: "Leertaste scannt die nächste Seite ins selbe Dokument, die Taste N beginnt ein neues." },
     schere: { fn: sceneScissors, dur: 8.6, still: 2.4, crop: [255, 55, 650, 650], alt: "Ein Klick auf die Schere trennt ein Dokument ab der gewählten Seite, ein weiterer Klick fügt es wieder zusammen." },
     stempel: { fn: sceneStamps, dur: 8, still: 6.8, crop: [442, 0, 750, 750], alt: "Ein Eingangsstempel wird auf die Rechnung gezogen, ASN-Etikett und Bezahlt-Stempel folgen per Klick." },
     senden: { fn: sceneSend, dur: 10.4, still: 5.0, crop: [720, 0, 480, 480], alt: "Korrespondent, Dokumenttyp und Tag werden getippt und ausgewählt, danach gehen drei Dokumente an Paperless." },
     einlegen: { fn: sceneAutoScan, dur: 7, still: 2.1, crop: [250, 155, 660, 660], alt: "Ein Blatt wird in den Scanner gelegt, der Scan startet von selbst." },
+    vorschlaege: { fn: sceneSuggestions, dur: 10.5, still: 3.0, crop: [442, 0, 750, 750], alt: "Scanless schlägt zu einer gescannten Stromrechnung Titel, Korrespondent, Dokumenttyp und Tags vor. Ein Klick übernimmt den Titel, ein weiterer alle übrigen Vorschläge." },
     archiv: { fn: sceneArchive, dur: 13, still: 11.8, crop: [250, 0, 950, 750], alt: "Ein Mietvertrag wird im Paperless-Archiv gesucht und geöffnet, eine Seite dazugescannt und das Ergebnis als neue Version gesendet. Das Original bleibt als Version 1 erhalten." },
   };
 

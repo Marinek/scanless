@@ -77,3 +77,6 @@
 .sl-arch .vm { position: absolute; right: 96px; top: 62px; width: 330px; padding: 6px; border-radius: 13px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 14px 36px rgba(0,0,0,.3); font-size: 15px; font-weight: 500; } .sl-arch .vm div { padding: 9px 12px; border-radius: 8px; white-space: nowrap; } .sl-arch .vm .hi { background: #0a7aff; color: #fff; }
 .card .cp { padding: 11px 12px; border-radius: 10px; background: #e3eefd; font-size: 13px; line-height: 1.35; color: #3d5670; } .card .cp b { display: block; margin-bottom: 3px; font-size: 14px; color: #1d1d1f; }
 .sl-stage .row .tight { font-size: 12px; letter-spacing: -.01em; }
+/* Vorschläge der lokalen KI: gestrichelt, bis sie jemand anklickt. */
+.card .ai { display: flex; align-items: center; gap: 7px; height: 32px; font-size: 13.5px; font-weight: 500; color: #666c70; } .card .ai span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: 16px; background: #e6eaec; color: #1d1d1f; white-space: nowrap; }
+.card .tips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .card .tips i { display: flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px dashed #7fb5f8; border-radius: 12px; background: #e8f1fe; color: #0a5fcc; font-size: 13px; font-weight: 500; font-style: normal; white-space: nowrap; }

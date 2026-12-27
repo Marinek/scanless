@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scanless – am Mac direkt nach Paperless-ngx scannen</title>
-<meta name="description" content="Scanless scannt am Mac direkt nach Paperless-ngx. Leertaste: nächste Seite. N: neues Dokument. Dokumente im Archiv suchen, lesen und als neue Version bearbeiten.">
+<meta name="description" content="Scanless scannt am Mac direkt nach Paperless-ngx. Leertaste: nächste Seite. N: neues Dokument. Eine lokale KI schlägt Titel, Korrespondent und Tags vor. Dokumente im Archiv suchen, lesen und als neue Version bearbeiten.">
 <meta property="og:title" content="Scanless">
 <meta property="og:description" content="Am Mac direkt nach Paperless-ngx scannen. Beim Scannen entscheidest du, was zusammengehört, und was schon im Archiv liegt, ergänzt du als neue Version.">
 <meta property="og:image" content="https://marinek.github.io/scanless/assets/poster.jpg">
@@ -14,13 +14,13 @@
 <link rel="icon" href="assets/icon-128.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="scenes.css?v=8">
-<link rel="stylesheet" href="site.css?v=8">
+<link rel="stylesheet" href="scenes.css?v=9">
+<link rel="stylesheet" href="site.css?v=9">
 </head>
 <body>
 <header class="top wrap">
   <a class="brand" href="#start"><img src="assets/icon.svg" alt="" width="44" height="44">Scanless</a>
-  <nav aria-label="Seite"><a href="#film">Film</a><a href="#funktionen">Funktionen</a><a href="#archiv">Archiv</a><a href="#installieren">Installieren</a><a href="https://github.com/Marinek/scanless">GitHub</a></nav>
+  <nav aria-label="Seite"><a href="#film">Film</a><a href="#funktionen">Funktionen</a><a href="#ki">KI</a><a href="#archiv">Archiv</a><a href="#installieren">Installieren</a><a href="https://github.com/Marinek/scanless">GitHub</a></nav>
 </header>
 
 <main>
@@ -78,6 +78,22 @@
     </div>
   </section>
 
+  <section class="local" id="ki">
+    <div class="wrap">
+      <div>
+        <h2>Die KI liest mit, aber nur auf deinem Mac</h2>
+        <p class="lede">Nach dem Scannen liest Scanless die ersten zwei Seiten und schlägt Titel, Korrespondent, Dokumenttyp und Tags vor. Einzeln anklicken oder alle auf einmal übernehmen.</p>
+        <div class="facts">
+          <div><h3>Kein Cloud-Dienst</h3><p>Texterkennung und Sprachmodell laufen auf deinem Mac, mit Apple Intelligence. Zum Auswerten verlässt keine Seite den Rechner.</p></div>
+          <div><h3>Du entscheidest</h3><p>Ein Vorschlag bleibt ein Vorschlag, bis du ihn anklickst. Vorher wird nichts eingetragen und nichts davon gesendet.</p></div>
+          <div><h3>Passt zu deinem Paperless</h3><p>Dokumenttypen und Tags kommen nur aus deinen eigenen Listen. Einen neuen Absender legst du mit einem Klick als Korrespondenten an.</p></div>
+        </div>
+        <p class="need">Dafür muss Apple Intelligence eingeschaltet sein. Ohne geht alles andere wie gewohnt, und abschalten kannst du die Vorschläge in den Einstellungen.</p>
+      </div>
+      <div class="scene" data-scene="vorschlaege"></div>
+    </div>
+  </section>
+
   <section class="archive" id="archiv">
     <div class="wrap">
       <div class="intro">
@@ -125,6 +141,7 @@
         <ul>
           <li>Mac mit Apple-Chip und macOS 26 oder neuer</li>
           <li>Paperless-ngx, auf demselben Mac oder im Netzwerk; zum Bearbeiten vorhandener Dokumente Paperless-ngx 3 oder neuer</li>
+          <li>für die Vorschläge der lokalen KI: eingeschaltetes Apple Intelligence</li>
           <li>einen Scanner, den das Mac-Programm „Digitale Bilder“ findet</li>
         </ul>
         <p>Entwickelt für den Epson DS-80W. Andere Scanner mit macOS-Treiber oder AirScan sollten funktionieren, sind aber noch nicht getestet.</p>
@@ -138,7 +155,7 @@
   <p>Scanless ist ein unabhängiges Projekt und gehört nicht zu Paperless-ngx oder Epson.</p>
   <p>Kostenlos und Open Source unter der <a href="https://github.com/Marinek/scanless/blob/main/LICENSE">MIT-Lizenz</a>. <a href="https://github.com/Marinek/scanless">Quellcode auf GitHub</a></p>
 </footer>
-<script src="scenes.js?v=8"></script>
-<script src="site.js?v=8"></script>
+<script src="scenes.js?v=9"></script>
+<script src="site.js?v=9"></script>
 </body>
 </html>
