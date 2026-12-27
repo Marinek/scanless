@@ -947,12 +947,16 @@ struct DocumentInspector: View {
                 header
                 if document.origin != nil { originNote }
                 VStack(alignment: .leading, spacing: 18) {
+                    suggestionRow
                     section("Titel") {
                         KeyField(placeholder: "Titel (optional)", text: field(\.title),
                                  isFocused: activeField == .title,
                                  onFocus: { focus = target(.title) },
                                  onEndEditing: { endEditing(.title) },
                                  onCommand: { handle($0, in: .title) })
+                        if let title = suggestedTitle {
+                            SuggestionChip(text: title) { accept { $0.title = title } }
+                        }
                     }
                     lookupSection(.correspondent, title: "Korrespondent")
                     lookupSection(.documentType, title: "Dokumenttyp")
@@ -1122,7 +1126,103 @@ struct DocumentInspector: View {
                                onChoose: { choose($0, in: kind) },
                                onCreate: { create($0, in: kind) })
                     .onHover { pointerInList = $0 }
+            } else {
+                suggestionChips(kind)
             }
+        }
+    }
+
+    // MARK: Vorschläge der lokalen KI
+
+    private var suggestion: MetadataSuggestion? { model.suggestion(for: current) }
+
+    /// Vorschläge gibt es nur für leere Felder; Tags kommen dazu.
+    private var suggestedTitle: String? {
+        current.title.isEmpty ? suggestion?.title : nil
+    }
+
+    private var suggestedCorrespondent: NamedItem? {
+        guard current.correspondentID == nil, let sender = suggestion?.sender else { return nil }
+        return SenderMatch.find(sender, in: model.lookups.correspondents)
+    }
+
+    /// Absender, den Paperless noch nicht kennt.
+    private var newCorrespondent: String? {
+        guard model.isConnected, current.correspondentID == nil, let sender = suggestion?.sender,
+              SenderMatch.find(sender, in: model.lookups.correspondents) == nil else { return nil }
+        return sender
+    }
+
+    private var suggestedDocumentType: NamedItem? {
+        guard current.documentTypeID == nil else { return nil }
+        return suggestion?.documentType.flatMap { model.lookups.documentTypes.named($0) }
+    }
+
+    private var suggestedTags: [NamedItem] {
+        (suggestion?.tags ?? []).compactMap { model.lookups.tags.named($0) }.filter { !current.tagIDs.contains($0.id) }
+    }
+
+    @ViewBuilder private var suggestionRow: some View {
+        if model.analyzingID == document.id, suggestion == nil {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Vorschläge werden ermittelt …")
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        } else if suggestedTitle != nil || suggestedCorrespondent != nil || suggestedDocumentType != nil || !suggestedTags.isEmpty {
+            Button(action: acceptAll) {
+                Label("Alle Vorschläge übernehmen", systemImage: "sparkles")
+            }
+            .buttonStyle(.glass)
+            .help("Übernimmt die Vorschläge in leere Felder. Neue Korrespondenten werden dabei nicht angelegt.")
+        }
+    }
+
+    @ViewBuilder private func suggestionChips(_ kind: MetaField) -> some View {
+        switch kind {
+        case .title, .storagePath:
+            EmptyView()
+        case .correspondent:
+            if let item = suggestedCorrespondent {
+                SuggestionChip(text: item.name) { accept { $0.correspondentID = item.id } }
+            } else if let name = newCorrespondent {
+                SuggestionChip(text: "„\(name)“ neu anlegen", symbol: "plus") {
+                    closeList()
+                    let id = document.id
+                    Task { await model.create(.correspondents, name: name, for: id) }
+                }
+                .disabled(model.isCreating)
+                .help("Legt den Korrespondenten in Paperless an und trägt ihn hier ein")
+            }
+        case .documentType:
+            if let item = suggestedDocumentType {
+                SuggestionChip(text: item.name) { accept { $0.documentTypeID = item.id } }
+            }
+        case .tags:
+            if !suggestedTags.isEmpty {
+                FlowLayout(spacing: 5) {
+                    ForEach(suggestedTags) { tag in
+                        SuggestionChip(text: tag.name) { accept { $0.tagIDs.insert(tag.id) } }
+                    }
+                }
+            }
+        }
+    }
+
+    private func accept(_ update: (inout ScanDocument) -> Void) {
+        closeList()
+        model.change { $0.edit(document.id, update) }
+    }
+
+    private func acceptAll() {
+        let title = suggestedTitle, correspondent = suggestedCorrespondent
+        let type = suggestedDocumentType, tags = suggestedTags.map(\.id)
+        accept {
+            if let title { $0.title = title }
+            if let correspondent { $0.correspondentID = correspondent.id }
+            if let type { $0.documentTypeID = type.id }
+            $0.tagIDs.formUnion(tags)
         }
     }
 
@@ -1356,6 +1456,32 @@ struct DocumentInspector: View {
         Binding(get: { current[keyPath: path] }, set: { value in
             model.change { batch in batch.edit(document.id) { $0[keyPath: path] = value } }
         })
+    }
+}
+
+/// Vorschlag unter einem leeren Feld; ein Klick übernimmt ihn.
+private struct SuggestionChip: View {
+    let text: String
+    var symbol = "sparkles"
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                Text(text).lineLimit(2).multilineTextAlignment(.leading)
+            }
+            .font(.callout.weight(.medium))
+            .foregroundStyle(Color.accentColor)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.1)))
+            .overlay(RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(Color.accentColor.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Vorschlag: \(text)")
     }
 }
 

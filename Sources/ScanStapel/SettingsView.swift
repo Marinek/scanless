@@ -42,6 +42,14 @@ struct SettingsView: View {
                     }
                 }
             }
+            Section("Vorschläge") {
+                let obstacle = MetadataAnalyzer.obstacle
+                Toggle("Titel, Korrespondent, Dokumenttyp und Tags vorschlagen", isOn: $model.suggestMetadata)
+                    .disabled(obstacle != nil)
+                Text(obstacle ?? "Apple Intelligence liest dafür die ersten zwei Seiten, nur auf diesem Mac. Übernommen wird ein Vorschlag erst, wenn du ihn anklickst.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section("Scanner") {
                 Picker("Gerät", selection: selectedScanner) {
                     if scanner.selected == nil { Text("Keiner gefunden").tag(ObjectIdentifier?.none) }

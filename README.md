@@ -43,6 +43,16 @@ weil die App nur lokal signiert ist.
 Nachträglich: Schere = trennen, „Zusammenfügen“ = an das Dokument darüber hängen,
 Seiten lassen sich per Drag and drop verschieben. „Hier weiterscannen“ öffnet ein früheres Dokument wieder.
 
+## Vorschläge
+
+Nach dem Scannen liest Scanless die ersten zwei Seiten und schlägt Titel, Korrespondent, Dokumenttyp und Tags vor.
+Die Vorschläge stehen gestrichelt unter den leeren Feldern: einzeln anklicken oder „Alle Vorschläge übernehmen“.
+Ohne Klick wird nichts eingetragen und nichts davon gesendet. Dokumenttyp und Tags kommen nur aus deinen
+Paperless-Listen; einen unbekannten Absender kannst du per Klick als Korrespondenten anlegen.
+
+Texterkennung und Sprachmodell laufen auf dem Mac. Nötig ist eingeschaltetes Apple Intelligence.
+Abschalten lässt sich das in den Einstellungen (⌘,) unter „Allgemein“.
+
 ## Stempel
 
 Rechts im Inspektor steht die Stempelpalette. Anklicken setzt einen Stempel an seine Standardposition auf der

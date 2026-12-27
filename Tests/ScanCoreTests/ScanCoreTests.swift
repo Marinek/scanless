@@ -580,6 +580,39 @@ final class StampTests: XCTestCase {
     }
 }
 
+final class SuggestionTests: XCTestCase {
+    private func items(_ names: String...) -> [NamedItem] {
+        names.enumerated().map { NamedItem(id: $0.offset + 1, name: $0.element) }
+    }
+
+    func testSenderFindsCorrespondent() {
+        let list = items("Stadtwerke", "Stadtwerke Musterstadt", "Deutsche Telekom", "Müller & Co. KG", "AG")
+        XCTAssertEqual(SenderMatch.find("STADTWERKE MUSTERSTADT GmbH", in: list)?.id, 2)
+        XCTAssertEqual(SenderMatch.find("Stadtwerke Musterstadt Vertrieb GmbH", in: list)?.id, 2)
+        XCTAssertEqual(SenderMatch.find("Telekom", in: list)?.id, 3)
+        XCTAssertEqual(SenderMatch.find("Müller GmbH", in: list)?.id, 4)
+        XCTAssertNil(SenderMatch.find("Zahnarztpraxis Dr. Sommerfeld", in: list))
+        XCTAssertNil(SenderMatch.find("Telekomat", in: list), "nur ganze Wörter")
+        XCTAssertNil(SenderMatch.find("AG", in: list))
+    }
+
+    func testAmbiguousSenderFindsNothing() {
+        XCTAssertNil(SenderMatch.find("Sparkasse", in: items("Sparkasse Köln", "Sparkasse Bonn")))
+    }
+
+    func testSenderIsCleanedAndMustBeInText() {
+        let text = "Hausverwaltung Berger KG\nMarktplatz 3\nMietvertrag"
+        XCTAssertEqual(SenderMatch.clean("Hausverwaltung Berger KG, Marktplatz 3", foundIn: text), "Hausverwaltung Berger KG")
+        XCTAssertNil(SenderMatch.clean("Erfundene Firma GmbH", foundIn: text))
+        XCTAssertNil(SenderMatch.clean("", foundIn: text))
+    }
+
+    func testBudgetPrefersNamesFromText() {
+        XCTAssertEqual(PromptBudget.fit(["Auto", "Bank", "Auto", ""], tokens: 100, text: ""), ["Auto", "Bank"])
+        XCTAssertEqual(PromptBudget.fit(["Auto", "Bank", "Strom"], tokens: 10, text: "Abrechnung STROM"), ["Strom", "Auto"])
+    }
+}
+
 private final class RecordingTransport: HTTPTransport, @unchecked Sendable {
     var lastBody: Data?
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {

@@ -29,6 +29,20 @@ final class AppModel: ObservableObject {
     /// Nächste Archivnummer für ein ASN-Etikett.
     @Published var nextASN: Int { didSet { UserDefaults.standard.set(nextASN, forKey: "nextASN") } }
 
+    /// Lokale KI schlägt Titel, Korrespondent, Dokumenttyp und Tags vor.
+    @Published var suggestMetadata: Bool {
+        didSet {
+            UserDefaults.standard.set(suggestMetadata, forKey: "suggestMetadata")
+            analyzeDocuments()
+        }
+    }
+    @Published private var analyses: [UUID: Analysis] = [:]
+    /// Das Dokument, das gerade gelesen wird.
+    @Published private(set) var analyzingID: UUID?
+    private var analysisTask: Task<Void, Never>?
+    /// Zählt hoch, wenn Paperless andere Dokumenttypen oder Tags liefert.
+    private var lookupVersion = 0
+
     let scanner = ScannerService()
     let updater = Updater()
     private var store: PageStore?
@@ -50,6 +64,7 @@ final class AppModel: ObservableObject {
         }
         paper = ScanSettings.Paper(rawValue: defaults.string(forKey: "paper") ?? "") ?? .auto
         autoScan = defaults.object(forKey: "autoScan") as? Bool ?? true
+        suggestMetadata = defaults.object(forKey: "suggestMetadata") as? Bool ?? true
         var templates = defaults.data(forKey: "stampTemplates")
             .flatMap { try? JSONDecoder().decode([StampTemplate].self, from: $0) } ?? StampTemplate.defaults
         // Einmalig: Das ASN-Etikett zeigt jetzt den Dokumenttyp statt „Posteingang“.
@@ -93,6 +108,7 @@ final class AppModel: ObservableObject {
         Task {
             if !token.isEmpty { await connect() }
             resumeProcessing()
+            analyzeDocuments()
         }
     }
 
@@ -224,6 +240,7 @@ final class AppModel: ObservableObject {
         }
         guard next != batch else { return }
         batch = next
+        defer { analyzeDocuments() }
         guard let store else { return }
         do {
             try store.save(next)
@@ -319,6 +336,69 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: Vorschläge
+
+    /// Wovon ein Ergebnis abhängt. Ändert sich das, wird neu gelesen.
+    private struct AnalysisKey: Equatable {
+        let pages: [UUID]
+        let rotations: [Int]
+        let lookupVersion: Int
+    }
+
+    private struct Analysis {
+        let key: AnalysisKey
+        let suggestion: MetadataSuggestion
+    }
+
+    private func analysisKey(_ document: ScanDocument) -> AnalysisKey {
+        let pages = document.pages.prefix(MetadataAnalyzer.pageLimit)
+        return AnalysisKey(pages: pages.map(\.id), rotations: pages.map(\.rotation), lookupVersion: lookupVersion)
+    }
+
+    /// Arbeitskopien bleiben außen vor: Ihre Angaben gehören dem Original.
+    private func wantsSuggestions(_ document: ScanDocument) -> Bool {
+        document.origin == nil && document.state.isEditable && !document.pages.isEmpty
+            && (document.title.isEmpty || document.correspondentID == nil || document.documentTypeID == nil || document.tagIDs.isEmpty)
+    }
+
+    /// Vorschläge werden nur angezeigt. In den Stapel kommen sie erst, wenn
+    /// jemand sie anklickt.
+    func suggestion(for document: ScanDocument) -> MetadataSuggestion? {
+        guard suggestMetadata, document.origin == nil, document.state.isEditable,
+              let analysis = analyses[document.id], analysis.key == analysisKey(document) else { return nil }
+        return analysis.suggestion
+    }
+
+    /// Liest im Hintergrund alle Dokumente, zu denen noch Vorschläge fehlen, eins nach dem anderen.
+    private func analyzeDocuments() {
+        guard started, suggestMetadata, analysisTask == nil, let store,
+              batch.documents.contains(where: needsAnalysis), MetadataAnalyzer.obstacle == nil else { return }
+        analysisTask = Task {
+            while suggestMetadata, let document = batch.documents.first(where: needsAnalysis) {
+                let key = analysisKey(document)
+                let pages = document.pages.prefix(MetadataAnalyzer.pageLimit)
+                    .map { MetadataAnalyzer.Page(url: store.url($0), rotation: $0.rotation) }
+                let types = lookups.documentTypes.map(\.name), tags = lookups.tags.map(\.name)
+                analyzingID = document.id
+                // Ein Fehler heißt nur: keine Vorschläge. Das Dokument lässt sich ganz normal ausfüllen.
+                let result = try? await Task.detached(priority: .utility) {
+                    try await MetadataAnalyzer.analyze(pages, documentTypes: types, tags: tags)
+                }.value
+                let existing = Set(batch.documents.map(\.id))
+                analyses = analyses.filter { existing.contains($0.key) }
+                if existing.contains(document.id) {
+                    analyses[document.id] = Analysis(key: key, suggestion: result ?? MetadataSuggestion())
+                }
+            }
+            analyzingID = nil
+            analysisTask = nil
+        }
+    }
+
+    private func needsAnalysis(_ document: ScanDocument) -> Bool {
+        wantsSuggestions(document) && analyses[document.id]?.key != analysisKey(document)
+    }
+
     // MARK: Paperless
 
     func saveConnection() async {
@@ -336,7 +416,10 @@ final class AppModel: ObservableObject {
         connectionMessage = "Verbinde …"
         isConnected = false
         do {
-            lookups = try await PaperlessClient(server: server, token: token).loadLookups()
+            let loaded = try await PaperlessClient(server: server, token: token).loadLookups()
+            if loaded.documentTypes != lookups.documentTypes || loaded.tags != lookups.tags { lookupVersion += 1 }
+            lookups = loaded
+            analyzeDocuments()
             isConnected = true
             connectionMessage = "Verbunden: \(lookups.correspondents.count) Korrespondenten, \(lookups.documentTypes.count) Dokumenttypen, \(lookups.storagePaths.count) Speicherpfade, \(lookups.tags.count) Tags"
             // Archivnummern nicht doppelt vergeben; ältere Server kennen den Aufruf nicht.
