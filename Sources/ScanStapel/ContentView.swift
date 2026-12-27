@@ -92,6 +92,7 @@ struct ContentView: View {
             Text(asnWarningMessage)
         }
         .onAppear {
+            fputs("FENSTER\n", stderr)
             selectedDocumentID = model.batch.openDocumentID ?? model.batch.documents.last?.id
             syncScanTarget()
         }
@@ -1621,7 +1622,7 @@ struct HelpView: View {
 struct DetailWidth: ViewModifier {
     func body(content: Content) -> some View {
         if V.contains("col") {
-            content.navigationSplitViewColumnWidth(min: Stage.minimumWidth, ideal: Stage.minimumWidth)
+            content.navigationSplitViewColumnWidth(min: Stage.minimumWidth, ideal: V.contains("c360") ? Stage.minimumWidth : 700)
         } else if V.contains("nomin") {
             content
         } else {

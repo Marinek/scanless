@@ -14,27 +14,24 @@ jobs:
         run: |
           defaults write com.apple.CrashReporter DialogType none; rm -rf shots; mkdir -p shots alt; sw_vers
           D=~/Library/Logs/DiagnosticReports
-          start() { # Name, App
-            "$2/Contents/MacOS/Scanless" > shots/$1.log 2>&1 &
-            P=$!; sleep 9; screencapture -x shots/$1.png || true
-            if kill -0 $P 2>/dev/null; then echo "$1: läuft"; kill $P; else echo "$1: abgestürzt"; fi
-            sleep 3; for f in $D/Scanless*.ips; do [ -f "$f" ] && mv "$f" shots/$1.ips; done; true
-          }
-          for v in warm none none geo geo geo geo,small wrap wrap wrap inset inset inset inset,small nolist nolist nolist nosum nosum nover nover; do n=$((n+1))
-            echo "== $v"; defaults delete local.scanstapel 2>/dev/null || true; rm -rf ~/Library/"Saved Application State"/local.scanstapel*
-            SLV=$v start $n-$v Scanless.app
+          warte() { for t in $(seq 80); do grep -q FENSTER $1 && break; kill -0 $P 2>/dev/null || break; sleep 0.5; done; sleep 8; }
+          sauber() { defaults delete local.scanstapel 2>/dev/null || true; rm -rf ~/Library/"Saved Application State"/local.scanstapel*; }
+          n=0
+          for v in none none none noinsp noinsp noinsp noinsp nowinmin nowinmin nowinmin nowinmin col col col col late,col,c360 late,col,c360 late,col,c360 late,col,c360 nowinmin,col nowinmin,col nowinmin,col nowinmin,col; do
+            n=$((n+1)); sauber
+            SLV=$v Scanless.app/Contents/MacOS/Scanless > shots/$n-$v.log 2>&1 & P=$!
+            warte shots/$n-$v.log; F=$(grep -c FENSTER shots/$n-$v.log || true)
+            screencapture -x shots/$n-$v.png || true
+            if kill -0 $P 2>/dev/null; then echo "$n-$v: läuft Fenster=$F"; kill $P; else echo "$n-$v: abgestürzt Fenster=$F"; fi; sleep 1
           done
-          defaults delete local.scanstapel 2>/dev/null || true; rm -rf ~/Library/"Saved Application State"/local.scanstapel*
-          for k in 1 2 3 4 5 6; do
-            SLV=noinsp,geo Scanless.app/Contents/MacOS/Scanless > shots/klick.log 2>&1 &
-            P=$!; sleep 8; kill -0 $P 2>/dev/null && break
-          done
-          osascript -e 'tell application "System Events" to get name of every process whose background only is false'
           brew install -q cliclick >/dev/null 2>&1 || true
-          cliclick c:872,131 || true; sleep 3; screencapture -x shots/menue.png
-          cliclick kp:arrow-down kp:return || true; sleep 2; screencapture -x shots/hinweis.png
-          pgrep -fl Scanless && echo "Klick: läuft"
-          pkill Scanless || true
+          for k in 1 2 3 4 5; do sauber
+            SLV=noinsp,col Scanless.app/Contents/MacOS/Scanless > shots/klick.log 2>&1 & P=$!
+            warte shots/klick.log; kill -0 $P 2>/dev/null && break
+          done
+          (cliclick c:872,131 || true) & sleep 4; screencapture -x shots/menue.png
+          (cliclick kp:arrow-down kp:return || true) & sleep 3; screencapture -x shots/hinweis.png
+          kill -0 $P && echo "Klick: läuft"; kill $P || true
           system_profiler SPDisplaysDataType | grep -i resol || true
           for f in shots/*.png; do sips -s format jpeg -s formatOptions 70 -Z 1600 $f --out ${f%.png}.jpg >/dev/null; done; rm shots/*.png; rm -f shots/*.ips
           git config user.name pruefung; git config user.email pruefung@localhost
