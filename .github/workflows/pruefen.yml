@@ -1,0 +1,21 @@
+name: Prüfen
+on: { push: { branches: [iphone-kamera] } }
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: swift test 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - run: ./build.sh
+      - name: Bildschirmfotos
+        continue-on-error: true
+        run: |
+          mkdir -p shots; open Scanless.app; sleep 15; screencapture -x shots/a.png || true
+          osascript -e 'tell application "System Events" to tell process "Scanless" to set size of window 1 to {900, 700}' || true
+          sleep 3; screencapture -x shots/b.png || true; pgrep -fl Scanless
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }

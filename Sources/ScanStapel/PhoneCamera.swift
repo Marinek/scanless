@@ -34,7 +34,7 @@ struct PhoneCameraReceiver: NSViewRepresentable {
     }
 }
 
-final class PhoneCameraView: NSView, NSServicesMenuRequestor {
+class PhoneCameraView: NSView, NSServicesMenuRequestor {
     var onCapture: (([Data]) -> Void)?
 
     override var acceptsFirstResponder: Bool { true }
