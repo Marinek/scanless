@@ -742,65 +742,6 @@ struct ErrorToast: View {
     }
 }
 
-/// Seiten des Dokuments als Glasstreifen: anklicken zeigt groß, ziehen verschiebt.
-struct Filmstrip: View {
-    @ObservedObject var model: AppModel
-    let document: ScanDocument
-    let selectedPageID: UUID
-    let onSelect: (UUID) -> Void
-
-    private var editable: Bool { document.state.isEditable }
-
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(Array(document.pages.enumerated()), id: \.element.id) { index, page in
-                        thumbnail(page, number: index + 1)
-                            .id(page.id)
-                    }
-                }
-                .padding(12)
-            }
-            .onChange(of: selectedPageID) { _, id in withAnimation { proxy.scrollTo(id) } }
-            .onAppear { proxy.scrollTo(selectedPageID) }
-        }
-        .frame(height: 112)
-        .frame(maxWidth: CGFloat(document.pages.count) * 92 + 24)
-        .glassEffect(in: .rect(cornerRadius: 22))
-        .dropDestination(for: String.self) { items, _ in drop(items, before: nil) }
-    }
-
-    private func thumbnail(_ page: ScanPage, number: Int) -> some View {
-        let isSelected = page.id == selectedPageID
-        return PageImage(url: model.imageURL(page), rotation: page.rotation, maxPixels: 300)
-            .frame(width: 82, height: 82)
-            .overlay(alignment: .bottomTrailing) {
-                Text("\(number)")
-                    .font(.caption2.bold().monospacedDigit())
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(Capsule().fill(.black.opacity(0.55)))
-                    .foregroundStyle(.white)
-                    .padding(3)
-            }
-            .padding(3)
-            .overlay(RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2.5))
-            .contentShape(Rectangle())
-            .onTapGesture { onSelect(page.id) }
-            .draggable(page.id.uuidString)
-            .dropDestination(for: String.self) { items, _ in drop(items, before: page.id) }
-            .help("Anklicken: groß ansehen. Ziehen: verschieben, auch auf ein Dokument links.")
-    }
-
-    private func drop(_ items: [String], before target: UUID?) -> Bool {
-        guard editable, let first = items.first, let id = UUID(uuidString: first) else { return false }
-        model.change { $0.movePage(id, to: document.id, before: target) }
-        return true
-    }
-}
-
 /// Die drei Scan-Aktionen groß über der Seite, die Taste jeweils darunter.
 struct ScanActions: View {
     @ObservedObject var model: AppModel

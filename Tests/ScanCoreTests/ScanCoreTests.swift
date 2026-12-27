@@ -59,6 +59,45 @@ final class BatchTests: XCTestCase {
         XCTAssertEqual(b.layout, [["x", "a", "b", "c"]])
     }
 
+    /// Jede Seite muss sich im Streifen an jede Stelle ziehen lassen.
+    func testFilmstripReachesEveryPosition() {
+        let layout = FilmstripLayout(itemWidth: 88, spacing: 10, inset: 12)
+        let names = ["a", "b", "c", "d"], n = names.count
+        for from in 0..<n {
+            for to in 0..<n {
+                var b = Batch()
+                b.append(names.map(page))
+                let document = b.documents[0]
+                // Auf die äußere Hälfte der Zielseite ziehen, aus Zugrichtung gesehen.
+                let x = 12 + Double(to) * 98 + (to > from ? 70 : 18)
+                let gap = layout.gap(at: x, scrolledBy: 0, count: n)
+                b.movePage(document.pages[from].id, to: document.id,
+                           before: gap < n ? document.pages[gap].id : nil)
+                var expected = names
+                expected.insert(expected.remove(at: from), at: to)
+                XCTAssertEqual(b.layout, [expected], "\(from) → \(to)")
+            }
+        }
+    }
+
+    func testFilmstripLayout() {
+        let layout = FilmstripLayout(itemWidth: 88, spacing: 10, inset: 12)
+        XCTAssertEqual(layout.width(count: 1), 112)
+        XCTAssertEqual(layout.width(count: 3), 308)
+        XCTAssertEqual(layout.gap(at: 0, scrolledBy: 0, count: 3), 0)
+        XCTAssertEqual(layout.gap(at: 308, scrolledBy: 0, count: 3), 3)
+        XCTAssertEqual(layout.gap(at: 5000, scrolledBy: 0, count: 3), 3)
+        XCTAssertEqual(layout.gap(at: 12, scrolledBy: 196, count: 9), 2) // gerollt
+        for gap in 0...9 {
+            XCTAssertEqual(layout.gap(at: layout.gapCenter(gap, scrolledBy: 50), scrolledBy: 50, count: 9), gap)
+        }
+        // 10 Seiten, 300 breit sichtbar: rechts folgt Seite 4, links nichts.
+        XCTAssertEqual(layout.nextHidden(forward: true, scrolledBy: 0, visibleWidth: 300, count: 10), 3)
+        XCTAssertNil(layout.nextHidden(forward: false, scrolledBy: 0, visibleWidth: 300, count: 10))
+        XCTAssertEqual(layout.nextHidden(forward: false, scrolledBy: 196, visibleWidth: 300, count: 10), 1)
+        XCTAssertNil(layout.nextHidden(forward: true, scrolledBy: 670, visibleWidth: 300, count: 10))
+    }
+
     func testAddDocumentWithoutScanning() {
         var b = Batch()
         b.append([page("a")])
