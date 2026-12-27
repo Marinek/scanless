@@ -297,8 +297,9 @@ struct DocumentSidebar: View {
         VStack(spacing: 0) {
             documentList
             Divider()
+            summary
             addBar
-            footer
+            versionLine
         }
         .overlay {
             if isDropTargeted {
@@ -416,7 +417,8 @@ struct DocumentSidebar: View {
     /// Steht in der Info.plist; build.sh setzt sie aus dem Git-Tag.
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
 
-    private var footer: some View {
+    /// Umfang des Stapels, direkt unter der Liste.
+    private var summary: some View {
         let pages = model.batch.documents.reduce(0) { $0 + $1.pages.count }
         return VStack(alignment: .leading, spacing: 6) {
             Text("\(model.batch.documents.count) Dokumente · \(pages) Seiten")
@@ -427,15 +429,23 @@ struct DocumentSidebar: View {
                     .buttonStyle(.glass)
                     .controlSize(.small)
             }
-            if let version = Self.version {
-                Text("Version \(version)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.top, 10)
+    }
+
+    @ViewBuilder private var versionLine: some View {
+        if let version = Self.version {
+            Text("Version \(version)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+        }
+        Color.clear.frame(height: 12)
     }
 }
 
