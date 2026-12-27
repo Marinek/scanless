@@ -304,14 +304,16 @@ struct DocumentSidebar: View {
     var body: some View {
         // Untereinander statt übereinander: Bei voller Liste würden die Zeilen
         // sonst hinter den Knöpfen durchscheinen und sie unlesbar machen.
-        VStack(spacing: 0) {
-            if V.contains("noside") { Color.clear } else {
-            documentList
-            Divider()
-            summary
-            if !V.contains("nobar") { addBar }
-            versionLine
-            }
+        Group {
+            if V.contains("geo") {
+                GeometryReader { _ in bar }
+            } else if V.contains("wrap") {
+                bar.frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            } else if V.contains("inset") {
+                documentList.safeAreaInset(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 0) { Divider(); summary; addBar; versionLine }.background(.background)
+                }
+            } else { bar }
         }
         .overlay {
             if isDropTargeted {
@@ -334,6 +336,16 @@ struct DocumentSidebar: View {
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pdf, .image],
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { importFiles(urls) }
+        }
+    }
+
+    private var bar: some View {
+        VStack(spacing: 0) {
+            if V.contains("nolist") { Color.clear } else { documentList }
+            Divider()
+            if !V.contains("nosum") { summary }
+            if !V.contains("nobar") { addBar }
+            if !V.contains("nover") { versionLine }
         }
     }
 
