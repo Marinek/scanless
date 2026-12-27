@@ -38,7 +38,7 @@ struct ContentView: View {
         } detail: {
             Stage(model: model, scanner: scanner, document: selectedDocument,
                   selectedPageID: $selectedPageID)
-                .frame(minWidth: V.contains("nomin") ? 0 : Stage.minimumWidth)
+                .modifier(DetailWidth())
                 .contentShape(Rectangle())
                 .onTapGesture {
                     focus = nil
@@ -1591,5 +1591,17 @@ struct HelpView: View {
         }
         .padding(20)
         .frame(width: 440)
+    }
+}
+
+struct DetailWidth: ViewModifier {
+    func body(content: Content) -> some View {
+        if V.contains("col") {
+            content.navigationSplitViewColumnWidth(min: Stage.minimumWidth, ideal: 700)
+        } else if V.contains("nomin") {
+            content
+        } else {
+            content.frame(minWidth: Stage.minimumWidth)
+        }
     }
 }

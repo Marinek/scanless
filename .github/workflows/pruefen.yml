@@ -20,9 +20,9 @@ jobs:
             if kill -0 $P 2>/dev/null; then echo "$1: läuft"; kill $P; else echo "$1: abgestürzt"; fi
             sleep 3; for f in $D/Scanless*.ips; do [ -f "$f" ] && mv "$f" shots/$1.ips; done; true
           }
-          for v in none noinsp noempty noactions nohints nobanner nostatus nomin smallside small small,smallside nowinmin auto; do
+          for v in warm none none noinsp noinsp noinsp nomin nomin nomin nomin,small col col col col,small nowinmin nowinmin nowinmin,small; do n=$((n+1))
             echo "== $v"; defaults delete local.scanstapel 2>/dev/null || true; rm -rf ~/Library/"Saved Application State"/local.scanstapel*
-            SLV=$v start $v Scanless.app
+            SLV=$v start $n-$v Scanless.app
           done
           system_profiler SPDisplaysDataType | grep -i resol || true
           for f in shots/*.png; do sips -s format jpeg -s formatOptions 70 -Z 1600 $f --out ${f%.png}.jpg >/dev/null; done; rm shots/*.png; rm -f shots/*.ips
