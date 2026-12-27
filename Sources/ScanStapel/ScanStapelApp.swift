@@ -26,12 +26,12 @@ struct ScanStapelApp: App {
     var body: some Scene {
         Window("Scanless", id: "main") {
             ContentView(model: appDelegate.model, scanner: appDelegate.model.scanner)
-                .frame(minWidth: 820, minHeight: 540)
+                .frame(minWidth: V.contains("nowinmin") ? nil : 820, minHeight: V.contains("nowinmin") ? nil : 540)
                 .modifier(LaunchUpdateSheet(updater: appDelegate.model.updater))
         }
-        .defaultSize(width: 1320, height: 860)
+        .defaultSize(width: V.contains("small") ? 960 : 1320, height: V.contains("small") ? 640 : 860)
         .defaultLaunchBehavior(.presented)
-        .windowResizability(.contentMinSize)
+        .windowResizability(V.contains("auto") ? .automatic : .contentMinSize)
 
         Window("Paperless-Archiv", id: "archive") {
             ArchiveView(model: appDelegate.model)

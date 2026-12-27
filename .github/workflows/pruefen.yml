@@ -13,17 +13,18 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           rm -rf shots; mkdir -p shots alt; sw_vers
-          (cd alt && gh release download v0.6 --pattern Scanless.zip && ditto -x -k Scanless.zip .)
           D=~/Library/Logs/DiagnosticReports
           start() { # Name, App
             "$2/Contents/MacOS/Scanless" > shots/$1.log 2>&1 &
-            P=$!; sleep 25; screencapture -x shots/$1.png || true
+            P=$!; sleep 9; screencapture -x shots/$1.png || true
             if kill -0 $P 2>/dev/null; then echo "$1: läuft"; kill $P; else echo "$1: abgestürzt"; fi
-            sleep 8; for f in $D/Scanless*.ips; do [ -f "$f" ] && mv "$f" shots/$1.ips; done; true
+            sleep 3; for f in $D/Scanless*.ips; do [ -f "$f" ] && mv "$f" shots/$1.ips; done; true
           }
-          start v06 alt/Scanless.app
-          start neu Scanless.app
-          start neu2 Scanless.app
-          for f in shots/*.png; do sips -s format jpeg -s formatOptions 70 -Z 1600 $f --out ${f%.png}.jpg >/dev/null; done; rm shots/*.png
+          for v in none noinsp noempty noactions nohints nobanner nostatus nomin smallside small small,smallside nowinmin auto; do
+            echo "== $v"; defaults delete local.scanstapel 2>/dev/null || true; rm -rf ~/Library/"Saved Application State"/local.scanstapel*
+            SLV=$v start $v Scanless.app
+          done
+          system_profiler SPDisplaysDataType | grep -i resol || true
+          for f in shots/*.png; do sips -s format jpeg -s formatOptions 70 -Z 1600 $f --out ${f%.png}.jpg >/dev/null; done; rm shots/*.png; rm -f shots/*.ips
           git config user.name pruefung; git config user.email pruefung@localhost
           git add -f shots; git commit -qm "Bilder"; git push -q origin HEAD:iphone-kamera

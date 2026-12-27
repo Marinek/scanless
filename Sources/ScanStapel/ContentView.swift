@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 
 /// Hauptfenster: Dokumente links, die aktuelle Seite groß in der Mitte,
 /// Metadaten rechts im Inspektor. Leisten und Bedienelemente nutzen Liquid Glass.
+let V = Set((ProcessInfo.processInfo.environment["SLV"] ?? "").split(separator: ",").map(String.init))
+
 struct ContentView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var scanner: ScannerService
@@ -12,7 +14,7 @@ struct ContentView: View {
     @State private var selectedDocumentID: UUID?
     /// nil = die neueste Seite des Dokuments zeigen.
     @State private var selectedPageID: UUID?
-    @State private var showInspector = true
+    @State private var showInspector = !V.contains("noinsp")
     @State private var showHelp = false
     @State private var documentToDelete: UUID?
 
@@ -20,7 +22,7 @@ struct ContentView: View {
         NavigationSplitView {
             DocumentSidebar(model: model, selection: $selectedDocumentID,
                             onDelete: { documentToDelete = $0 })
-                .navigationSplitViewColumnWidth(min: 190, ideal: 270, max: 420)
+                .navigationSplitViewColumnWidth(min: 190, ideal: V.contains("smallside") ? 190 : 270, max: 420)
                 .toolbar {
                     // App-Name in der Titelleiste der Seitenleiste, rechts neben den Fensterknöpfen.
                     ToolbarItem(placement: .automatic) {
@@ -36,7 +38,7 @@ struct ContentView: View {
         } detail: {
             Stage(model: model, scanner: scanner, document: selectedDocument,
                   selectedPageID: $selectedPageID)
-                .frame(minWidth: Stage.minimumWidth)
+                .frame(minWidth: V.contains("nomin") ? 0 : Stage.minimumWidth)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     focus = nil
@@ -45,7 +47,7 @@ struct ContentView: View {
         }
         .inspector(isPresented: $showInspector) {
             inspector
-                .inspectorColumnWidth(min: 260, ideal: 340, max: 520)
+                .inspectorColumnWidth(min: 260, ideal: V.contains("smallside") ? 260 : 340, max: 520)
         }
         .toolbar { toolbarContent }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -197,7 +199,7 @@ struct ContentView: View {
 
     @ToolbarContentBuilder private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            ScannerStatus(scanner: scanner)
+            if !V.contains("nostatus") { ScannerStatus(scanner: scanner) }
         }
         ToolbarItemGroup(placement: .primaryAction) {
             SettingsLink {
@@ -539,7 +541,7 @@ struct Stage: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 18) {
-                ScanActions(model: model, scanner: scanner)
+                if !V.contains("noactions") { ScanActions(model: model, scanner: scanner) }
                 if let document, let page {
                     bigPage(page)
                     pageControls(document, page: page)
@@ -547,16 +549,16 @@ struct Stage: View {
                               onSelect: { selectedPageID = $0 })
                 } else {
                     Spacer()
-                    emptyState
+                    if !V.contains("noempty") { emptyState }
                     Spacer()
                 }
-                KeyHints()
+                if !V.contains("nohints") { KeyHints() }
             }
             .padding(24)
         }
         .overlay(alignment: .top) {
             VStack(spacing: 8) {
-                scanBanner
+                if !V.contains("nobanner") { scanBanner }
                 if let message = model.errorMessage {
                     ErrorToast(message: message, color: .red) { model.errorMessage = nil }
                 }
