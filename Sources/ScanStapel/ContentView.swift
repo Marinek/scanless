@@ -23,7 +23,7 @@ struct ContentView: View {
             DocumentSidebar(model: model, selection: $selectedDocumentID,
                             onDelete: { documentToDelete = $0 })
                 .navigationSplitViewColumnWidth(min: 190, ideal: V.contains("smallside") ? 190 : 270, max: 420)
-                .toolbar {
+                .toolbar { if !V.contains("noname") {
                     // App-Name in der Titelleiste der Seitenleiste, rechts neben den Fensterknöpfen.
                     ToolbarItem(placement: .automatic) {
                         Text("Scanless")
@@ -34,7 +34,7 @@ struct ContentView: View {
                     }
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarSpacer(.flexible) // schiebt den Namen nach links an die Fensterknöpfe
-                }
+                } }
         } detail: {
             Stage(model: model, scanner: scanner, document: selectedDocument,
                   selectedPageID: $selectedPageID)
@@ -57,7 +57,7 @@ struct ContentView: View {
             inspector
                 .inspectorColumnWidth(min: 260, ideal: V.contains("smallside") ? 260 : 340, max: 520)
         }
-        .toolbar { toolbarContent }
+        .toolbar { if !V.contains("notool") { toolbarContent } }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .toolbar(removing: .title) // Der Name steht in der Seitenleiste.
         .background(KeyCatcher { key in
@@ -305,11 +305,13 @@ struct DocumentSidebar: View {
         // Untereinander statt übereinander: Bei voller Liste würden die Zeilen
         // sonst hinter den Knöpfen durchscheinen und sie unlesbar machen.
         VStack(spacing: 0) {
+            if V.contains("noside") { Color.clear } else {
             documentList
             Divider()
             summary
-            addBar
+            if !V.contains("nobar") { addBar }
             versionLine
+            }
         }
         .overlay {
             if isDropTargeted {
@@ -544,11 +546,13 @@ struct Stage: View {
 
     var body: some View {
         ZStack {
+            if V.contains("noext") { backdrop.ignoresSafeArea() } else {
             backdrop
                 .backgroundExtensionEffect()
                 .ignoresSafeArea()
+            }
 
-            VStack(spacing: 18) {
+            if !V.contains("nostage") { VStack(spacing: 18) {
                 if !V.contains("noactions") { ScanActions(model: model, scanner: scanner) }
                 if let document, let page {
                     bigPage(page)
@@ -562,7 +566,7 @@ struct Stage: View {
                 }
                 if !V.contains("nohints") { KeyHints() }
             }
-            .padding(24)
+            .padding(24) }
         }
         .overlay(alignment: .top) {
             VStack(spacing: 8) {

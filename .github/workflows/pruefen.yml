@@ -20,15 +20,18 @@ jobs:
             if kill -0 $P 2>/dev/null; then echo "$1: läuft"; kill $P; else echo "$1: abgestürzt"; fi
             sleep 3; for f in $D/Scanless*.ips; do [ -f "$f" ] && mv "$f" shots/$1.ips; done; true
           }
-          for v in warm none late late late late,small late,col late,col late,col,small inner inner inner inner,small col col,small; do n=$((n+1))
+          for v in warm none none noext noext noext notool notool notool noside noside noside nobar nobar nostage nostage nostage noname noname noname; do n=$((n+1))
             echo "== $v"; defaults delete local.scanstapel 2>/dev/null || true; rm -rf ~/Library/"Saved Application State"/local.scanstapel*
             SLV=$v start $n-$v Scanless.app
           done
           defaults delete local.scanstapel 2>/dev/null || true; rm -rf ~/Library/"Saved Application State"/local.scanstapel*
-          SLV=noinsp Scanless.app/Contents/MacOS/Scanless > shots/klick.log 2>&1 &
-          sleep 9
+          for k in 1 2 3 4 5 6; do
+            SLV=noinsp,late,col Scanless.app/Contents/MacOS/Scanless > shots/klick.log 2>&1 &
+            P=$!; sleep 8; kill -0 $P 2>/dev/null && break
+          done
+          osascript -e 'tell application "System Events" to get name of every process whose background only is false'
           cat > klick.applescript <<'A'
-          tell application "System Events" to tell process "Scanless"
+          tell application "System Events" to tell (first process whose name contains "Scanless")
             set frontmost to true
             repeat with e in (entire contents of window 1)
               try
