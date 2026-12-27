@@ -9,39 +9,21 @@ jobs:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - run: ./build.sh
-      - name: Bildschirmfotos
+      - name: Vergleich
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir -p shots; open Scanless.app; sleep 12; screencapture -x shots/a.png || true
-          cat > klick.applescript <<'A'
-          tell application "System Events" to tell process "Scanless"
-            set frontmost to true
-            repeat with e in (entire contents of window 1)
-              try
-                if role of e is "AXButton" then
-                  set d to ""
-                  try
-                    set d to d & (description of e)
-                  end try
-                  try
-                    set d to d & "/" & (name of e)
-                  end try
-                  log d
-                  if d contains "iPhone" then
-                    set p to position of e
-                    set s to size of e
-                    log p
-                    click e
-                    return "geklickt"
-                  end if
-                end if
-              end try
-            end repeat
-          end tell
-          A
-          (osascript klick.applescript > klick.log 2>&1 &) ; for i in 1 2 3 4 5 6; do sleep 6; screencapture -x shots/m$i.png || true; done; cat klick.log || true
-          osascript -e 'tell application "System Events" to key code 53' || true; sleep 1
-          osascript -e 'tell application "System Events" to set size of window 1 of process "Scanless" to {840, 640}' || true
-          sleep 3; screencapture -x shots/b.png || true; pgrep -fl Scanless || true
+          rm -rf shots; mkdir -p shots alt; sw_vers
+          (cd alt && gh release download v0.6 --pattern Scanless.zip && ditto -x -k Scanless.zip .)
+          D=~/Library/Logs/DiagnosticReports
+          start() { # Name, App
+            "$2/Contents/MacOS/Scanless" > shots/$1.log 2>&1 &
+            P=$!; sleep 25; screencapture -x shots/$1.png || true
+            if kill -0 $P 2>/dev/null; then echo "$1: läuft"; kill $P; else echo "$1: abgestürzt"; fi
+            sleep 8; for f in $D/Scanless*.ips; do [ -f "$f" ] && mv "$f" shots/$1.ips; done; true
+          }
+          start v06 alt/Scanless.app
+          start neu Scanless.app
+          start neu2 Scanless.app
           for f in shots/*.png; do sips -s format jpeg -s formatOptions 70 -Z 1600 $f --out ${f%.png}.jpg >/dev/null; done; rm shots/*.png
           git config user.name pruefung; git config user.email pruefung@localhost
-          git add shots; git commit -qm "Bilder"; git push -q origin HEAD:iphone-kamera
+          git add -f shots; git commit -qm "Bilder"; git push -q origin HEAD:iphone-kamera
