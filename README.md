@@ -40,6 +40,10 @@ weil die App nur lokal signiert ist.
 | ← → | vorherige / nächste Seite im Dokument |
 | ⌘O | PDFs oder Bilder importieren, jede Datei wird ein eigenes Dokument (geht auch per Drag and drop in die Liste links) |
 
+**Vom iPhone:** Der Knopf „Vom iPhone“ über der Seite öffnet ein Menü mit deinem iPhone oder iPad. „Foto aufnehmen“ oder
+„Dokumente scannen“ wählen, am Gerät auslösen und bestätigen: Die Seite erscheint im aktuellen Dokument. Einen Scanner
+brauchst du dafür nicht, auf dem iPhone auch keine App. Nötig sind derselbe Apple Account sowie WLAN und Bluetooth auf beiden Geräten.
+
 Nachträglich: Schere = trennen, „Zusammenfügen“ = an das Dokument darüber hängen,
 Seiten lassen sich per Drag and drop verschieben. „Hier weiterscannen“ öffnet ein früheres Dokument wieder.
 

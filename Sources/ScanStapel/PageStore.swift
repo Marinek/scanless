@@ -46,19 +46,70 @@ struct PageStore {
             }
         }
 
-        guard let imageSource = CGImageSourceCreateWithURL(source as CFURL, nil),
-              let size = Self.pixelSize(imageSource) else {
+        guard let imageSource = CGImageSourceCreateWithURL(source as CFURL, nil) else {
             throw ImportError.unsupported(source.lastPathComponent)
         }
+        return [try importImage(imageSource, name: source.lastPathComponent)]
+    }
+
+    /// Übernimmt ein Foto oder einen Dokumentscan vom iPhone. Die Seitengröße
+    /// solcher PDFs sagt nichts über das Papier aus, deshalb passen die Seiten
+    /// wie Fotos auf A4. Läuft synchron; aus einem Hintergrund-Task aufrufen.
+    func importCapture(_ data: Data) throws -> [ScanPage] {
+        let name = "Aufnahme"
+        guard data.prefix(1024).range(of: Data("%PDF".utf8)) != nil else {
+            guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { throw ImportError.unsupported(name) }
+            return [try importImage(source, name: name)]
+        }
+        guard let pdf = PDFDocument(data: data) else { throw ImportError.unsupported(name) }
+        guard pdf.pageCount > 0 else { throw ImportError.empty(name) }
+        var pages: [ScanPage] = []
+        do {
+            for index in 0..<pdf.pageCount {
+                try autoreleasepool {
+                    guard let page = pdf.page(at: index) else { throw ImportError.cannotRender }
+                    let size = PDFBuilder.visibleSize(page)
+                    // Lange Seite wie A4 bei 300 dpi, egal wie groß die PDF-Seite angelegt ist.
+                    let dpi = max(Int(3508 * 72 / max(size.width, size.height, 1)), 1)
+                    let image = try render(page, dpi: dpi)
+                    pages.append(try store(image, dpi: Self.dpiFittingA4(image)))
+                }
+            }
+        } catch {
+            delete(Set(pages.map(\.fileName)))
+            throw error
+        }
+        return pages
+    }
+
+    /// Dreht das Bild gemäß EXIF und legt es als Seite ab.
+    private func importImage(_ imageSource: CGImageSource, name: String) throws -> ScanPage {
+        guard let size = Self.pixelSize(imageSource) else { throw ImportError.unsupported(name) }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: max(size.width, size.height),
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) else {
-            throw ImportError.unsupported(source.lastPathComponent)
+            throw ImportError.unsupported(name)
         }
-        return [try store(image, dpi: Self.dpiFittingA4(image))]
+        return try store(Self.onWhite(image), dpi: Self.dpiFittingA4(image))
+    }
+
+    /// Durchsichtige Bilder (etwa Skizzen vom iPhone) bekämen als JPEG einen schwarzen Grund.
+    private static func onWhite(_ image: CGImage) -> CGImage {
+        switch image.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast: return image
+        default: break
+        }
+        guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image }
+        let box = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(box)
+        context.draw(image, in: box)
+        return context.makeImage() ?? image
     }
 
     /// PDF oder einzelnes Bild? Mehrseitige TIFFs nicht: Beim Bildimport gingen Seiten verloren.
