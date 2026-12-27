@@ -14,7 +14,7 @@ struct ContentView: View {
     @State private var selectedDocumentID: UUID?
     /// nil = die neueste Seite des Dokuments zeigen.
     @State private var selectedPageID: UUID?
-    @State private var showInspector = !V.contains("noinsp")
+    @State private var showInspector = !V.contains("noinsp") && !V.contains("late")
     @State private var showHelp = false
     @State private var documentToDelete: UUID?
 
@@ -39,13 +39,21 @@ struct ContentView: View {
             Stage(model: model, scanner: scanner, document: selectedDocument,
                   selectedPageID: $selectedPageID)
                 .modifier(DetailWidth())
+                .inspector(isPresented: V.contains("inner") ? $showInspector : .constant(false)) {
+                    inspector.inspectorColumnWidth(min: 260, ideal: 340, max: 520)
+                }
                 .contentShape(Rectangle())
                 .onTapGesture {
                     focus = nil
                     endTextEditing()
                 }
         }
-        .inspector(isPresented: $showInspector) {
+        .task {
+            guard V.contains("late") else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            showInspector = true
+        }
+        .inspector(isPresented: V.contains("inner") ? .constant(false) : $showInspector) {
             inspector
                 .inspectorColumnWidth(min: 260, ideal: V.contains("smallside") ? 260 : 340, max: 520)
         }
@@ -1597,7 +1605,7 @@ struct HelpView: View {
 struct DetailWidth: ViewModifier {
     func body(content: Content) -> some View {
         if V.contains("col") {
-            content.navigationSplitViewColumnWidth(min: Stage.minimumWidth, ideal: 700)
+            content.navigationSplitViewColumnWidth(min: Stage.minimumWidth, ideal: Stage.minimumWidth)
         } else if V.contains("nomin") {
             content
         } else {
