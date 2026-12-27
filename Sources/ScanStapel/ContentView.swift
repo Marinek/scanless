@@ -742,10 +742,11 @@ struct ErrorToast: View {
     }
 }
 
-/// Die drei Scan-Aktionen groß über der Seite, die Taste jeweils darunter.
+/// Die drei Scan-Aktionen groß über der Seite.
 struct ScanActions: View {
     @ObservedObject var model: AppModel
     @ObservedObject var scanner: ScannerService
+    @StateObject private var phone = PhoneCamera()
 
     private var cannotScan: Bool { scanner.selected == nil || scanner.isBusy }
 
@@ -756,6 +757,9 @@ struct ScanActions: View {
             row(.short)
             row(.iconOnly)
         }
+        .background(PhoneCameraReceiver(camera: phone) { captures in
+            Task { await model.addCaptures(captures) }
+        })
     }
 
     enum Size { case full, short, iconOnly }
@@ -769,13 +773,17 @@ struct ScanActions: View {
                 action(size == .full ? "Neues Dokument scannen" : "Neues Dokument",
                        icon: "plus.rectangle.on.rectangle", key: "N", size: size,
                        disabled: cannotScan, perform: model.scanNewDocument)
+                // Ohne Scanner nutzbar, aber nicht mitten in einen Einzug hinein.
+                action("Vom iPhone", icon: "iphone", size: size, disabled: scanner.isBusy,
+                       help: "Mit iPhone oder iPad fotografieren oder scannen, die Seite landet im aktuellen Dokument",
+                       perform: phone.showMenu)
             }
         }
     }
 
     @ViewBuilder
-    private func action(_ title: String, icon: String, key: String, prominent: Bool = false, size: Size,
-                        disabled: Bool, perform: @escaping @MainActor () -> Void) -> some View {
+    private func action(_ title: String, icon: String, key: String? = nil, prominent: Bool = false, size: Size,
+                        disabled: Bool, help: String? = nil, perform: @escaping @MainActor () -> Void) -> some View {
         Group {
             let button = Button {
                 endTextEditing()
@@ -789,7 +797,7 @@ struct ScanActions: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 4)
             }
-            .help("\(title) (\(key))")
+            .help(help ?? key.map { "\(title) (\($0))" } ?? title)
             .controlSize(.extraLarge)
             .disabled(disabled)
             if prominent {
@@ -1528,6 +1536,7 @@ struct HelpView: View {
             ("Leertaste", "Seite scannen – ins aktuelle Dokument"),
             ("N", "Neues Dokument beginnen und gleich scannen"),
             ("Blatt einlegen", "Scannt automatisch ins aktuelle Dokument (abschaltbar in den Einstellungen)"),
+            ("Vom iPhone", "Mit iPhone oder iPad fotografieren oder scannen – ins aktuelle Dokument"),
         ]),
         ("Navigieren", [
             ("↑ ↓", "Vorheriges / nächstes Dokument"),

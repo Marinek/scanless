@@ -194,6 +194,20 @@ final class AppModel: ObservableObject {
         return added
     }
 
+    /// Fotos oder Dokumentscans vom iPhone: Sie landen wie ein gescanntes Blatt
+    /// im offenen Dokument; ist keins offen, beginnt ein neues.
+    func addCaptures(_ captures: [Data]) async {
+        guard let store else { return }
+        for data in captures {
+            do {
+                let pages = try await Task.detached(priority: .userInitiated) { try store.importCapture(data) }.value
+                change { $0.append(pages) }
+            } catch {
+                errorMessage = "Die Aufnahme vom iPhone konnte nicht übernommen werden: \(error.localizedDescription)"
+            }
+        }
+    }
+
     // MARK: Aus Paperless bearbeiten
 
     func paperless() throws -> PaperlessClient { try PaperlessClient(server: server, token: token) }
