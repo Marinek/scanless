@@ -268,7 +268,7 @@ struct StampedPage: View {
                             guard editable else { return }
                             let x = (stamp.x * frame.width + value.translation.width) / frame.width
                             let y = (stamp.y * frame.height + value.translation.height) / frame.height
-                            model.editStamp(stamp.id, on: page.id) { $0.move(toX: x, y: y) }
+                            model.editStamp(stamp.id, on: page.id, undo: "Stempel verschieben") { $0.move(toX: x, y: y) }
                         }
                 )
                 .contextMenu {

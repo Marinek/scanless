@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         model.start()
     }
+
+    @MainActor func applicationWillTerminate(_ notification: Notification) { model.discardHistory() }
 }
 
 @main
@@ -32,6 +34,7 @@ struct ScanStapelApp: App {
         .defaultSize(width: 1320, height: 860)
         .defaultLaunchBehavior(.presented)
         .windowResizability(.contentMinSize)
+        .commands { UndoCommands(model: appDelegate.model) }
 
         Window("Paperless-Archiv", id: "archive") {
             ArchiveView(model: appDelegate.model)

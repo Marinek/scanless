@@ -63,11 +63,11 @@ struct ContentView: View {
         })
         .confirmationDialog(deleteTitle, isPresented: askDelete) {
             Button("Löschen", role: .destructive) {
-                if let id = documentToDelete { model.change { $0.removeDocument(id) } }
+                if let id = documentToDelete { model.change(undo: "Dokument löschen") { $0.removeDocument(id) } }
                 documentToDelete = nil
             }
         } message: {
-            Text("Die gescannten Seiten werden verworfen.")
+            Text("Mit ⌘Z holst du es zurück, solange Scanless geöffnet ist.")
         }
         .alert(asnWarningTitle, isPresented: askASNWarning) {
             Button("Neue Nummern vergeben und senden") {
@@ -100,13 +100,19 @@ struct ContentView: View {
         }
         .onChange(of: openPageCount) { _, _ in
             // Neu gescannte Seite sofort groß zeigen.
-            if selectedDocumentID == model.batch.openDocumentID { selectedPageID = nil }
+            if selectedDocumentID == model.batch.openDocumentID { selectedPageID = restoredPage }
+        }
+        .onChange(of: model.restored) { _, restored in
+            // Nach dem Widerrufen dorthin springen, wo sich etwas geändert hat.
+            guard let focus = restored?.focus else { return }
+            selectedDocumentID = focus.documentID
+            if let page = focus.pageID { selectedPageID = page }
         }
         .onChange(of: focus) { _, new in
             if let new, new.document != selectedDocumentID { selectedDocumentID = new.document }
         }
         .onChange(of: selectedDocumentID) { _, id in
-            selectedPageID = nil
+            selectedPageID = restoredPage
             syncScanTarget()
             if let current = focus, current.document != id {
                 focus = nil
@@ -136,6 +142,11 @@ struct ContentView: View {
     private var currentPage: ScanPage? {
         guard let document = selectedDocument else { return nil }
         return document.pages.first { $0.id == selectedPageID } ?? document.pages.last
+    }
+
+    /// Gerade zurückgeholte Seite des gewählten Dokuments.
+    private var restoredPage: UUID? {
+        model.restored.flatMap { $0.focus.documentID == selectedDocumentID ? $0.focus.pageID : nil }
     }
 
     private var openPageCount: Int {
@@ -334,7 +345,7 @@ struct DocumentSidebar: View {
                     .dropDestination(for: String.self) { items, _ in
                         guard document.state.isEditable, let first = items.first,
                               let id = UUID(uuidString: first) else { return false }
-                        model.change { $0.movePage(id, to: document.id, before: nil) }
+                        model.change(undo: "Seite verschieben") { $0.movePage(id, to: document.id, before: nil) }
                         return true
                     }
             }
@@ -406,7 +417,7 @@ struct DocumentSidebar: View {
             Button("Hier weiterscannen") { model.change { $0.reopen(document.id) } }
         }
         if model.batch.canMergeWithPrevious(document.id) {
-            Button("Mit vorigem Dokument zusammenfügen") { model.change { $0.mergeWithPrevious(document.id) } }
+            Button("Mit vorigem Dokument zusammenfügen") { model.change(undo: "Dokumente zusammenfügen") { $0.mergeWithPrevious(document.id) } }
         }
         if document.state.isEditable {
             Divider()
@@ -425,7 +436,7 @@ struct DocumentSidebar: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
             if model.batch.documents.contains(where: \.state.isDone) {
-                Button("Erledigte entfernen") { model.change { $0.removeDone() } }
+                Button("Erledigte entfernen") { model.change(undo: "Erledigte entfernen") { $0.removeDone() } }
                     .buttonStyle(.glass)
                     .controlSize(.small)
             }
@@ -570,7 +581,7 @@ struct Stage: View {
         .animation(.smooth(duration: 0.25), value: page?.id)
         .confirmationDialog("Seite löschen?", isPresented: $askDeletePage) {
             Button("Löschen", role: .destructive) {
-                if let page { model.change { $0.removePage(page.id) } }
+                if let page { model.change(undo: "Seite löschen") { $0.removePage(page.id) } }
                 selectedPageID = nil
             }
         }
@@ -619,12 +630,12 @@ struct Stage: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .glassEffect()
-                Button { model.change { $0.rotatePage(page.id) } } label: {
+                Button { model.change(undo: "Seite drehen") { $0.rotatePage(page.id) } } label: {
                     Label("Drehen", systemImage: "rotate.right")
                 }
                 .help("Drehen")
                 if index > 0 {
-                    Button { model.change { $0.split(before: page.id) } } label: {
+                    Button { model.change(undo: "Dokument trennen") { $0.split(before: page.id) } } label: {
                         Label("Ab hier neues Dokument", systemImage: "scissors")
                     }
                     .help("Hier trennen: Ab dieser Seite beginnt ein neues Dokument")
@@ -1006,7 +1017,7 @@ struct DocumentInspector: View {
                     }
                 }
                 if model.batch.canMergeWithPrevious(document.id) {
-                    Button { model.change { $0.mergeWithPrevious(document.id) } } label: {
+                    Button { model.change(undo: "Dokumente zusammenfügen") { $0.mergeWithPrevious(document.id) } } label: {
                         Label("Mit vorigem Dokument zusammenfügen", systemImage: "arrow.triangle.merge")
                     }
                 }
@@ -1554,6 +1565,7 @@ struct HelpView: View {
         ("Dokumente", [
             ("⌘N", "Leeres Dokument anlegen – das nächste Blatt landet darin"),
             ("⌘O", "PDFs oder Bilder importieren (auch per Drag & Drop)"),
+            ("⌘Z", "Widerrufen: löschen, verschieben, drehen, trennen, zusammenfügen, stempeln (⇧⌘Z wiederholt)"),
             ("Hochladen", "Ein Dokument ist fertig, sobald es an Paperless gesendet wird"),
         ]),
         ("Stempel", [

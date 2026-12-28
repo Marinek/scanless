@@ -112,7 +112,7 @@ struct Filmstrip: View {
                 // Die große Seite bleibt stehen, auch wenn sich die letzte Seite ändert.
                 onSelect(shown)
                 withAnimation(.smooth(duration: 0.25)) {
-                    model.change { $0.movePage(pageID, to: documentID, before: target) }
+                    model.change(undo: "Seite verschieben") { $0.movePage(pageID, to: documentID, before: target) }
                 }
             }
         }

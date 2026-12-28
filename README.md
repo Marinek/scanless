@@ -46,7 +46,8 @@ weil die App nur lokal signiert ist.
 brauchst du dafür nicht, auf dem iPhone auch keine App. Nötig sind derselbe Apple Account sowie WLAN und Bluetooth auf beiden Geräten.
 
 Nachträglich: Schere = trennen, „Zusammenfügen“ = an das Dokument darüber hängen,
-Seiten lassen sich per Drag and drop verschieben. „Hier weiterscannen“ öffnet ein früheres Dokument wieder.
+Seiten lassen sich per Drag and drop verschieben. ⌘Z widerruft Löschen, Verschieben, Drehen, Trennen, Zusammenfügen und Stempel,
+⇧⌘Z wiederholt. Das geht, bis das Dokument gesendet oder Scanless beendet ist. „Hier weiterscannen“ öffnet ein früheres Dokument wieder.
 
 ## Vorschläge
 

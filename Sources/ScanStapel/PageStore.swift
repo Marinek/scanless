@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 struct PageStore {
     let folder: URL
     private var batchFile: URL { folder.appendingPathComponent("stapel.json") }
+    private var trashFile: URL { folder.appendingPathComponent("geloescht.json") }
 
     init(folder: URL) { self.folder = folder }
 
@@ -240,6 +241,23 @@ struct PageStore {
 
     func save(_ batch: Batch) throws {
         try JSONEncoder().encode(batch).write(to: batchFile, options: .atomic)
+    }
+
+    /// Merkt sich gelöschte Bilder, die nur noch fürs Widerrufen da sind. Nach
+    /// einem Absturz räumt `emptyTrash` sie beim nächsten Start weg.
+    func saveTrash(_ fileNames: Set<String>) {
+        if fileNames.isEmpty {
+            try? FileManager.default.removeItem(at: trashFile)
+        } else {
+            try? JSONEncoder().encode(fileNames.sorted()).write(to: trashFile, options: .atomic)
+        }
+    }
+
+    func emptyTrash(keeping used: Set<String>) {
+        guard let data = try? Data(contentsOf: trashFile),
+              let names = try? JSONDecoder().decode(Set<String>.self, from: data) else { return }
+        delete(names.subtracting(used))
+        saveTrash([])
     }
 
     func delete(_ fileNames: Set<String>) {

@@ -5,6 +5,15 @@ import ScanCore
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var batch = Batch()
+    @Published private var history = BatchHistory()
+    /// Was zuletzt durch Widerrufen zurückkam; die Oberfläche springt dorthin.
+    @Published private(set) var restored: Restored?
+
+    struct Restored: Equatable {
+        let id = UUID()
+        let focus: BatchFocus
+    }
+
     @Published private(set) var lookups = Lookups()
     @Published private(set) var isUploading = false
     /// Laufende Neuanlagen in Paperless; solange wird nicht gesendet.
@@ -50,7 +59,8 @@ final class AppModel: ObservableObject {
     private var pageToReveal: UUID?
     private var started = false
 
-    init() {
+    init(store: PageStore? = nil) {
+        self.store = store
         let defaults = UserDefaults.standard
         server = defaults.string(forKey: "server") ?? "http://localhost:8000"
         token = TokenStore.read()
@@ -91,6 +101,7 @@ final class AppModel: ObservableObject {
             let store = try PageStore()
             self.store = store
             batch = try store.load()
+            store.emptyTrash(keeping: batch.allFileNames)
         } catch {
             errorMessage = "Der gespeicherte Stapel lässt sich nicht laden: \(error.localizedDescription)"
         }
@@ -243,8 +254,10 @@ final class AppModel: ObservableObject {
     // MARK: Stapel
 
     /// Jede Änderung läuft hier durch: speichern und verwaiste Bilder löschen.
-    func change(_ update: (inout Batch) -> Void) {
-        let before = batch.allFileNames
+    /// Mit `undo` lässt sie sich unter diesem Namen widerrufen.
+    func change(undo name: String? = nil, _ update: (inout Batch) -> Void) {
+        // Eine offene Texteingabe erst abschließen, damit ⌘Z danach diesen Schritt meint.
+        if name != nil, NSApplication.shared.keyWindow?.firstResponder is NSText { endTextEditing() }
         var next = batch
         update(&next)
         // Stempel mit {dokumenttyp} folgen einem geänderten Dokumenttyp.
@@ -253,16 +266,64 @@ final class AppModel: ObservableObject {
             next.refreshStamps(in: document.id, documentType: documentTypeName(document.documentTypeID))
         }
         guard next != batch else { return }
+        var history = history
+        if let name { history.record(name, before: batch, after: next) }
+        // Was bei Paperless angekommen ist, lässt sich hier nicht mehr umbauen.
+        for document in next.documents where batch.document(document.id)?.state != document.state {
+            switch document.state {
+            case .processing, .done: history.forget(document.id)
+            case .draft, .uploading, .failed: break
+            }
+        }
+        if next.documents != batch.documents { restored = nil }
+        apply(next, history)
+    }
+
+    private func apply(_ next: Batch, _ nextHistory: BatchHistory) {
+        let before = batch.allFileNames.union(history.fileNames)
         batch = next
+        history = nextHistory
         defer { analyzeDocuments() }
         guard let store else { return }
         do {
             try store.save(next)
-            store.delete(before.subtracting(next.allFileNames))
+            // Gelöschte Seiten bleiben auf der Platte, solange sie sich zurückholen lassen.
+            let kept = history.fileNames
+            store.saveTrash(kept.subtracting(next.allFileNames))
+            store.delete(before.subtracting(next.allFileNames).subtracting(kept))
         } catch {
             errorMessage = "Der Stapel konnte nicht gespeichert werden: \(error.localizedDescription)"
         }
     }
+
+    // MARK: Widerrufen
+
+    var undoName: String? { history.undoName(in: batch) }
+    var redoName: String? { history.redoName(in: batch) }
+
+    func undo() { step { $0.undo($1) } }
+    func redo() { step { $0.redo($1) } }
+
+    private func step(_ move: (inout BatchHistory, Batch) -> Batch?) {
+        var history = history
+        guard var next = move(&history, batch) else { return }
+        for id in batch.changedDocuments(to: next) {
+            // Der Dokumenttyp kann sich geändert haben, während die Seite weg war.
+            guard let document = next.document(id) else { continue }
+            let type = documentTypeName(document.documentTypeID)
+            if type != nil || document.documentTypeID == nil { next.refreshStamps(in: id, documentType: type) }
+        }
+        let released = batch.usedASNs.subtracting(next.usedASNs)
+        let focus = next.focus(comparedTo: batch)
+        apply(next, history)
+        restored = focus.map { Restored(focus: $0) }
+        // Archivnummern: Die zuletzt vergebene wird wieder frei, eine zurückgeholte nicht noch einmal vergeben.
+        if released.contains(nextASN - 1) { nextASN -= 1 }
+        if let highest = next.usedASNs.max(), highest >= nextASN { nextASN = highest + 1 }
+    }
+
+    /// Beim Beenden: Gelöschte Seiten endgültig entfernen.
+    func discardHistory() { apply(batch, BatchHistory()) }
 
     func imageURL(_ page: ScanPage) -> URL? { store?.url(page) }
 
@@ -311,7 +372,7 @@ final class AppModel: ObservableObject {
                                            pageWidth: size.width, pageHeight: size.height)
         }
         let placed = template.place(x: center.x, y: center.y, asn: asn, documentType: typeName)
-        change { $0.editPage(pageID) { $0.stamps.append(placed) } }
+        change(undo: "Stempel setzen") { $0.editPage(pageID) { $0.stamps.append(placed) } }
     }
 
     /// Entfernt einen Stempel. War es die zuletzt vergebene Archivnummer, wird sie wieder frei.
@@ -323,12 +384,12 @@ final class AppModel: ObservableObject {
         // Die Nummer eines vorhandenen Dokuments wird nie wieder frei.
         let isCopy = batch.documents.first { $0.pages.contains { $0.id == pageID } }?.origin != nil
         let asn = isCopy ? nil : batch.page(pageID)?.stamps.first { $0.id == stampID }?.asn
-        change { $0.editPage(pageID) { $0.stamps.removeAll { $0.id == stampID } } }
+        change(undo: "Stempel entfernen") { $0.editPage(pageID) { $0.stamps.removeAll { $0.id == stampID } } }
         if let asn, asn == nextASN - 1, !batch.usedASNs.contains(asn) { nextASN = asn }
     }
 
-    func editStamp(_ stampID: UUID, on pageID: UUID, _ update: (inout PlacedStamp) -> Void) {
-        change { batch in
+    func editStamp(_ stampID: UUID, on pageID: UUID, undo name: String? = nil, _ update: (inout PlacedStamp) -> Void) {
+        change(undo: name) { batch in
             batch.editPage(pageID) { page in
                 if let i = page.stamps.firstIndex(where: { $0.id == stampID }) { update(&page.stamps[i]) }
             }
