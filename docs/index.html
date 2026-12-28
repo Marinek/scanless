@@ -11,16 +11,21 @@
 <meta property="og:url" content="https://marinek.github.io/scanless/">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#fbf8ef">
+<link rel="alternate" hreflang="de" href="https://marinek.github.io/scanless/">
+<link rel="alternate" hreflang="en" href="https://marinek.github.io/scanless/en/">
+<link rel="alternate" hreflang="pl" href="https://marinek.github.io/scanless/pl/">
+<link rel="alternate" hreflang="x-default" href="https://marinek.github.io/scanless/en/">
 <link rel="icon" href="assets/icon-128.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="scenes.css?v=10">
-<link rel="stylesheet" href="site.css?v=11">
+<link rel="stylesheet" href="scenes.css?v=11">
+<link rel="stylesheet" href="site.css?v=12">
 </head>
 <body>
 <header class="top wrap">
   <a class="brand" href="#start"><img src="assets/icon.svg" alt="" width="44" height="44">Scanless</a>
   <nav aria-label="Seite"><a href="#film">Film</a><a href="#funktionen">Funktionen</a><a href="#ki">Lokale KI</a><a href="#archiv">Archiv</a><a href="#installieren">Installieren</a><a href="https://github.com/Marinek/scanless">GitHub</a></nav>
+  <div class="langs"><b aria-current="true" lang="de">Deutsch</b><a href="en/" lang="en" hreflang="en">English</a><a href="pl/" lang="pl" hreflang="pl">Polski</a></div>
 </header>
 
 <main>
@@ -74,7 +79,7 @@
           <p>Meldet dein Scanner eingelegtes Papier, startet der Scan von selbst. Die Seite landet im offenen Dokument. Abschalten kannst du das in den Einstellungen.</p>
         </article>
       </div>
-      <button class="motion" type="button" aria-pressed="false">Animationen anhalten</button>
+      <button class="motion" type="button" aria-pressed="false" data-play="Animationen abspielen" data-pause="Animationen anhalten">Animationen anhalten</button>
     </div>
   </section>
 
@@ -133,7 +138,7 @@
           <li><b>Einmal freigeben.</b> Die App ist noch nicht von Apple beglaubigt, deshalb blockiert macOS den ersten Start. Öffne danach Systemeinstellungen › Datenschutz &amp; Sicherheit und klicke bei Scanless auf „Dennoch öffnen“.</li>
           <li><b>Mit Paperless verbinden.</b> In Scanless mit <kbd>⌘</kbd><kbd>,</kbd> die Einstellungen öffnen, Server-Adresse und API-Token eintragen. Den Token findest du in Paperless unter „Mein Profil“.</li>
         </ol>
-        <p>Neue Versionen meldet Scanless beim Start und zeigt, was sich geändert hat. Ob du aktualisierst, entscheidest du.</p>
+        <p>Neue Versionen meldet Scanless beim Start und zeigt, was sich geändert hat. Ob du aktualisierst, entscheidest du. Die App spricht Deutsch, Englisch und Polnisch und richtet sich nach der Sprache deines Macs.</p>
         <p>Lieber selbst bauen? Die Anleitung steht im <a href="https://github.com/Marinek/scanless#readme">README</a>.</p>
       </div>
       <aside>
@@ -155,7 +160,7 @@
   <p>Scanless ist ein unabhängiges Projekt und gehört nicht zu Paperless-ngx oder Epson.</p>
   <p>Kostenlos und Open Source unter der <a href="https://github.com/Marinek/scanless/blob/main/LICENSE">MIT-Lizenz</a>. <a href="https://github.com/Marinek/scanless">Quellcode auf GitHub</a></p>
 </footer>
-<script src="scenes.js?v=10"></script>
-<script src="site.js?v=9"></script>
+<script src="scenes.js?v=11"></script>
+<script src="site.js?v=10"></script>
 </body>
 </html>

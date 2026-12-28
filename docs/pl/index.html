@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanless – ze stosu w system, na Macu dla Paperless-ngx</title>
+<meta name="description" content="Scanless zamienia na Macu luźne kartki w uporządkowane dokumenty w Paperless-ngx: dziel podczas skanowania, stempluj jednym kliknięciem, korzystaj z propozycji lokalnej AI i uzupełniaj archiwum.">
+<meta property="og:title" content="Scanless – Ze stosu w system.">
+<meta property="og:description" content="Na Macu prosto do Paperless-ngx: dziel podczas skanowania, stempluj jednym kliknięciem, a tytuły i tagi podpowie lokalna AI.">
+<meta property="og:image" content="https://marinek.github.io/scanless/assets/poster.pl.jpg?v=1">
+<meta property="og:url" content="https://marinek.github.io/scanless/pl/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="alternate" hreflang="de" href="https://marinek.github.io/scanless/">
+<link rel="alternate" hreflang="en" href="https://marinek.github.io/scanless/en/">
+<link rel="alternate" hreflang="pl" href="https://marinek.github.io/scanless/pl/">
+<link rel="alternate" hreflang="x-default" href="https://marinek.github.io/scanless/en/">
+<link rel="icon" href="../assets/icon-128.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preload" href="../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../scenes.css?v=11">
+<link rel="stylesheet" href="../site.css?v=12">
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="#start"><img src="../assets/icon.svg" alt="" width="44" height="44">Scanless</a>
+  <nav aria-label="Strona"><a href="#film">Film</a><a href="#funkcje">Funkcje</a><a href="#ai">Lokalna AI</a><a href="#archiwum">Archiwum</a><a href="#instalacja">Instalacja</a><a href="https://github.com/Marinek/scanless">GitHub</a></nav>
+  <div class="langs"><a href="../" lang="de" hreflang="de">Deutsch</a><a href="../en/" lang="en" hreflang="en">English</a><b aria-current="true" lang="pl">Polski</b></div>
+</header>
+
+<main>
+  <section class="hero" id="start">
+    <div class="wrap lead">
+      <h1>Ze stosu w system.</h1>
+      <div class="pitch">
+        <p>Scanless zamienia na Macu luźne kartki w uporządkowane dokumenty w Paperless-ngx: skanujesz strony, układasz je we właściwej kolejności, opisujesz i archiwizujesz. Lokalna AI proponuje tytuł, korespondenta i tagi.</p>
+        <a class="cta" href="../download/Scanless.zip">Pobierz na Maca</a>
+        <small>Wersja 0.1 · macOS 26 · Apple Silicon</small>
+      </div>
+    </div>
+    <div class="beamline" aria-hidden="true"></div>
+    <div class="wrap"><div class="scene hero-scene" data-scene="ueberblick" data-full></div></div>
+  </section>
+
+  <section class="film" id="film">
+    <div class="wrap">
+      <h2>Od stosu papieru do archiwum w nieco ponad minutę</h2>
+      <video controls playsinline preload="none" poster="../assets/poster.pl.jpg?v=1" width="1920" height="1080" aria-label="Film o Scanless z niemieckim lektorem i muzyką, nieco ponad minuta">
+        <source src="../assets/scanless.mp4?v=8" type="video/mp4">
+        <track kind="subtitles" src="../assets/scanless.pl.vtt?v=1" srclang="pl" label="Polski" default>
+        <a href="../assets/scanless.mp4">Pobierz film</a>
+      </video>
+      <p class="note">Film jest po niemiecku, z polskimi napisami. Głos został wygenerowany komputerowo. Film i animacje pokazują odtworzony interfejs ze zmyślonymi dokumentami.</p>
+    </div>
+  </section>
+
+  <section class="features" id="funkcje">
+    <div class="wrap">
+      <h2>To, co zwykle sortujesz później, tutaj jest już gotowe</h2>
+      <div class="grid">
+        <article>
+          <div class="scene" data-scene="schere"></div>
+          <h3>Źle podzielone? Wystarczy jedno cięcie.</h3>
+          <p>Nożyczki dzielą dokument od wybranej strony. Łączenie jest równie szybkie, a strony przenosisz, przeciągając je myszą.</p>
+        </article>
+        <article>
+          <div class="scene" data-scene="stempel"></div>
+          <h3>Pieczątki bez tuszu</h3>
+          <p>Wpłynęło, Zapłacono albo własny tekst. Etykieta ASN ma kod QR i kolejny numer archiwalny, który Scanless uzgadnia z Paperless.</p>
+        </article>
+        <article>
+          <div class="scene" data-scene="senden"></div>
+          <h3>Kilka liter i masz właściwego korespondenta</h3>
+          <p>Korespondenci, typy dokumentów, ścieżki zapisu i tagi pochodzą z twojego Paperless. Brakującego korespondenta, typ dokumentu lub tag utworzysz od razu podczas pisania. Zielony znacznik pojawia się, gdy Paperless przetworzy dokument.</p>
+        </article>
+        <article>
+          <div class="scene" data-scene="einlegen"></div>
+          <h3>Wystarczy włożyć kartkę</h3>
+          <p>Jeśli skaner zgłasza włożenie papieru, skanowanie rusza samo. Strona trafia do otwartego dokumentu. Możesz to wyłączyć w ustawieniach.</p>
+        </article>
+      </div>
+      <button class="motion" type="button" aria-pressed="false" data-play="Odtwórz animacje" data-pause="Zatrzymaj animacje">Zatrzymaj animacje</button>
+    </div>
+  </section>
+
+  <section class="local" id="ai">
+    <div class="wrap">
+      <div>
+        <h2>Lokalna AI czyta razem z tobą, prosto na twoim Macu</h2>
+        <p class="lede">Po zeskanowaniu Scanless czyta dwie pierwsze strony i proponuje tytuł, korespondenta, typ dokumentu i tagi. Klikaj je pojedynczo albo przyjmij wszystkie naraz.</p>
+        <div class="facts">
+          <div><h3>Bez chmury</h3><p>Rozpoznawanie tekstu i model językowy działają na twoim Macu, dzięki Apple Intelligence. Na potrzeby analizy żadna strona nie opuszcza komputera.</p></div>
+          <div><h3>Ty decydujesz</h3><p>Propozycja pozostaje propozycją, dopóki jej nie klikniesz. Wcześniej nic nie zostaje wpisane ani wysłane.</p></div>
+          <div><h3>Pasuje do twojego Paperless</h3><p>Typy dokumentów i tagi pochodzą wyłącznie z twoich list. Nowego nadawcę dodasz jako korespondenta jednym kliknięciem.</p></div>
+        </div>
+        <p class="need">Wymaga to włączonego Apple Intelligence. Model Apple nie czyta jeszcze dokumentów po polsku: propozycje działają na razie między innymi dla dokumentów po niemiecku i angielsku. Cała reszta działa bez tego tak samo, a propozycje możesz wyłączyć w ustawieniach.</p>
+      </div>
+      <div class="scene" data-scene="vorschlaege"></div>
+    </div>
+  </section>
+
+  <section class="archive" id="archiwum">
+    <div class="wrap">
+      <div class="intro">
+        <h2>Brakuje strony? Przywołaj dokument z powrotem.</h2>
+        <p>Skrótem <kbd>⌘</kbd><kbd>F</kbd> przeszukasz swój Paperless i przeczytasz każdy dokument prosto w Scanless. Jeśli czegoś brakuje, pobierzesz go do stosu, żeby go edytować.</p>
+      </div>
+      <div class="scene" data-scene="archiv" data-full></div>
+      <div class="facts">
+        <div><h3>Znajdź</h3><p>Wyszukiwanie obejmuje tytuł i treść. Bez wpisanego hasła widzisz to, co dodano ostatnio.</p></div>
+        <div><h3>Zmień</h3><p>Doskanuj strony, zmień ich kolejność, obróć, ostempluj lub usuń. Oddzielone strony stają się nowym dokumentem.</p></div>
+        <div><h3>Zachowaj oryginał</h3><p>Paperless dodaje twoje zmiany jako nową wersję. Oryginał pozostaje niezmieniony i zawsze można go przeczytać.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="keys-sec">
+    <div class="wrap">
+      <h2>Ręce na klawiaturze, papier w skanerze</h2>
+      <dl>
+        <div><dt><kbd>Spacja</kbd></dt><dd>następna strona do tego samego dokumentu</dd></div>
+        <div><dt><kbd>N</kbd></dt><dd>nowy dokument i od razu skanowanie</dd></div>
+        <div><dt><kbd>⇥</kbd></dt><dd>z pola do pola, także do następnego dokumentu</dd></div>
+        <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>zmiana dokumentu</dd></div>
+        <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>zmiana strony</dd></div>
+        <div><dt><kbd>⌘</kbd><kbd>O</kbd></dt><dd>import plików PDF i obrazów</dd></div>
+        <div><dt><kbd>⌘</kbd><kbd>F</kbd></dt><dd>wyszukiwanie w Paperless</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="install" id="instalacja">
+    <div class="wrap cols">
+      <div>
+        <h2>Instalacja</h2>
+        <ol>
+          <li><b>Pobierz i przenieś.</b> Rozpakuj <a href="../download/Scanless.zip">Scanless.zip</a> i przeciągnij aplikację do folderu „Aplikacje”.</li>
+          <li><b>Zezwól jeden raz.</b> Aplikacja nie jest jeszcze poświadczona przez Apple, dlatego macOS blokuje pierwsze uruchomienie. Otwórz potem Ustawienia systemowe › Prywatność i ochrona i kliknij przy Scanless „Otwórz mimo to”.</li>
+          <li><b>Połącz z Paperless.</b> Otwórz w Scanless ustawienia skrótem <kbd>⌘</kbd><kbd>,</kbd> i wpisz adres serwera oraz token API. Token znajdziesz w Paperless w sekcji „Mój profil”.</li>
+        </ol>
+        <p>Scanless informuje o nowych wersjach przy uruchomieniu i pokazuje, co się zmieniło (na razie po niemiecku). Ty decydujesz, czy zaktualizować. Aplikacja działa po polsku, angielsku i niemiecku i dopasowuje się do języka Maca.</p>
+        <p>Wolisz zbudować samodzielnie? Instrukcja jest w pliku <a href="https://github.com/Marinek/scanless#readme">README</a> (po niemiecku).</p>
+      </div>
+      <aside>
+        <h3>Czego potrzebujesz</h3>
+        <ul>
+          <li>Mac z układem Apple i systemem macOS 26 lub nowszym</li>
+          <li>Paperless-ngx, na tym samym Macu lub w sieci; do edycji istniejących dokumentów Paperless-ngx 3 lub nowszy</li>
+          <li>do propozycji lokalnej AI: włączone Apple Intelligence</li>
+          <li>skaner, który znajduje program „Pobieranie obrazów” na Macu</li>
+        </ul>
+        <p>Aplikacja powstała z myślą o skanerze Epson DS-80W. Inne skanery ze sterownikiem dla macOS lub z AirScan powinny działać, ale nie były jeszcze testowane.</p>
+        <p><a href="https://github.com/Marinek/scanless/issues">Zgłoś problem</a></p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Scanless to niezależny projekt, niezwiązany z Paperless-ngx ani z firmą Epson.</p>
+  <p>Darmowy i open source na <a href="https://github.com/Marinek/scanless/blob/main/LICENSE">licencji MIT</a>. <a href="https://github.com/Marinek/scanless">Kod źródłowy na GitHubie</a></p>
+</footer>
+<script src="../scenes.pl.js?v=1"></script>
+<script src="../scenes.js?v=11"></script>
+<script src="../site.js?v=10"></script>
+</body>
+</html>

@@ -36,8 +36,10 @@ jobs:
             exit 0
           fi
           gh release download "$TAG" --pattern Scanless.zip --dir docs/download --clobber
-          sed -i -E "s/Version [0-9]+(\.[0-9]+)+/Version ${TAG#v}/" docs/index.html
-          grep -qF "Version ${TAG#v} " docs/index.html
+          for PAGE in docs/index.html docs/en/index.html docs/pl/index.html; do
+            sed -i -E "s/(Version|Wersja) [0-9]+(\.[0-9]+)+ /\1 ${TAG#v} /" "$PAGE"
+            grep -qE "(Version|Wersja) ${TAG#v} " "$PAGE"
+          done
 
       - uses: actions/upload-pages-artifact@v5
         with:

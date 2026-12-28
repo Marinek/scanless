@@ -46,7 +46,7 @@
   requestAnimationFrame(frame);
 
   const label = () => {
-    button.textContent = paused ? "Animationen abspielen" : "Animationen anhalten";
+    button.textContent = paused ? button.dataset.play : button.dataset.pause;
     button.setAttribute("aria-pressed", String(paused));
   };
   button.addEventListener("click", () => { paused = !paused; label(); });

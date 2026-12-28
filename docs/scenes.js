@@ -10,31 +10,40 @@
   const lerp = (a, b, p) => a + (b - a) * p;
   const pulse = (t, at, len = 0.32) => (t >= at && t < at + len ? Math.sin(((t - at) / len) * Math.PI) : 0);
 
+  // Texte stehen hier auf Deutsch. scenes.en.js und scenes.pl.js setzen vorher window.ScanlessTexts.
+  const TEXTS = window.ScanlessTexts || null;
+  const tr = (s) => {
+    if (TEXTS && !(s in TEXTS.t)) console.warn("Übersetzung fehlt:", s);
+    return TEXTS?.t[s] ?? s;
+  };
+  const pageCount = (n) => (TEXTS ? TEXTS.pages(n) : `${n} ${n === 1 ? "Seite" : "Seiten"}`);
+  const docCount = (n) => (TEXTS ? TEXTS.docs(n) : `${n} ${n === 1 ? "Dokument" : "Dokumente"}`);
+
   // ---- Papier ---------------------------------------------------------------
   const bars = (x, y, widths, step = 17, fill = "#c9c9c4") =>
     widths.map((w, i) => `<rect x="${x}" y="${y + i * step}" width="${w}" height="6" rx="3" fill="${fill}"/>`).join("");
   const text = (x, y, s, size, extra = "") =>
     `<text x="${x}" y="${y}" font-size="${size}" fill="#23312e" ${extra}>${s}</text>`;
   const ART = {
-    r1: `<circle cx="50" cy="58" r="10" fill="#e8a33d"/>` + text(68, 64, "Stadtwerke Musterstadt", 14.5, 'font-weight="700"') + bars(40, 104, [120, 96, 110]) +
-      text(40, 206, "Rechnung", 30, 'font-weight="700"') + bars(40, 226, [340, 326, 210]) +
+    r1: `<circle cx="50" cy="58" r="10" fill="#e8a33d"/>` + text(68, 64, tr("Stadtwerke Musterstadt"), 14.5, 'font-weight="700"') + bars(40, 104, [120, 96, 110]) +
+      text(40, 206, tr("Rechnung"), 30, 'font-weight="700"') + bars(40, 226, [340, 326, 210]) +
       [0, 1, 2, 3].map((i) => `<rect x="40" y="${300 + i * 34}" width="340" height="1" fill="#d8d8d2"/>` + bars(40, 314 + i * 34, [150 - i * 18]) + bars(330, 314 + i * 34, [50])).join("") +
-      `<rect x="40" y="440" width="340" height="2" fill="#23312e"/>` + text(40, 470, "Gesamt", 18, 'font-weight="700"') + text(380, 470, "84,20 €", 18, 'font-weight="700" text-anchor="end"') + bars(40, 530, [180, 150]),
-    r2: text(40, 66, "Verbrauch", 24, 'font-weight="700"') + bars(40, 88, [330, 300]) +
+      `<rect x="40" y="440" width="340" height="2" fill="#23312e"/>` + text(40, 470, tr("Gesamt"), 18, 'font-weight="700"') + text(380, 470, tr("84,20 €"), 18, 'font-weight="700" text-anchor="end"') + bars(40, 530, [180, 150]),
+    r2: text(40, 66, tr("Verbrauch"), 24, 'font-weight="700"') + bars(40, 88, [330, 300]) +
       [120, 96, 140, 80, 62, 50, 44, 58, 90, 118].map((h, i) => `<rect x="${44 + i * 34}" y="${320 - h}" width="22" height="${h}" rx="3" fill="#e8a33d" opacity="${0.55 + (h / 140) * 0.45}"/>`).join("") +
       `<rect x="40" y="322" width="340" height="2" fill="#23312e"/>` + bars(40, 356, [340, 330, 338, 300, 334, 190]),
-    m1: text(210, 84, "Mietvertrag", 34, 'font-weight="700" text-anchor="middle"') + bars(120, 108, [180]) +
-      text(40, 176, "§ 1  Mietsache", 16, 'font-weight="700"') + bars(40, 194, [340, 332, 338, 326, 250]) +
-      text(40, 312, "§ 2  Mietzeit", 16, 'font-weight="700"') + bars(40, 330, [334, 340, 318, 200]) +
-      text(40, 430, "§ 3  Miete", 16, 'font-weight="700"') + bars(40, 448, [338, 322, 336, 332, 140]),
-    m2: text(40, 72, "§ 4  Nebenkosten", 16, 'font-weight="700"') + bars(40, 90, [340, 322, 338, 326, 336, 150]) +
-      text(40, 226, "§ 5  Kaution", 16, 'font-weight="700"') + bars(40, 244, [334, 340, 330, 210]) +
-      text(40, 346, "§ 6  Hausordnung", 16, 'font-weight="700"') + bars(40, 364, [338, 322, 340, 332, 336, 318, 334, 120]),
-    m3: text(40, 72, "§ 7  Schluss", 16, 'font-weight="700"') + bars(40, 90, [340, 326, 334, 230]) +
+    m1: text(210, 84, tr("Mietvertrag"), 34, 'font-weight="700" text-anchor="middle"') + bars(120, 108, [180]) +
+      text(40, 176, tr("§ 1  Mietsache"), 16, 'font-weight="700"') + bars(40, 194, [340, 332, 338, 326, 250]) +
+      text(40, 312, tr("§ 2  Mietzeit"), 16, 'font-weight="700"') + bars(40, 330, [334, 340, 318, 200]) +
+      text(40, 430, tr("§ 3  Miete"), 16, 'font-weight="700"') + bars(40, 448, [338, 322, 336, 332, 140]),
+    m2: text(40, 72, tr("§ 4  Nebenkosten"), 16, 'font-weight="700"') + bars(40, 90, [340, 322, 338, 326, 336, 150]) +
+      text(40, 226, tr("§ 5  Kaution"), 16, 'font-weight="700"') + bars(40, 244, [334, 340, 330, 210]) +
+      text(40, 346, tr("§ 6  Hausordnung"), 16, 'font-weight="700"') + bars(40, 364, [338, 322, 340, 332, 336, 318, 334, 120]),
+    m3: text(40, 72, tr("§ 7  Schluss"), 16, 'font-weight="700"') + bars(40, 90, [340, 326, 334, 230]) +
       `<path d="M52 330c14-44 30-40 24-8s22-34 32-20 8 26 24 4 18 10 34-4" fill="none" stroke="#2b4d9c" stroke-width="3.4" stroke-linecap="round"/><rect x="40" y="346" width="150" height="1.6" fill="#23312e"/>` + bars(40, 358, [80]) +
       `<path d="M242 326c22-52 34-10 18 8s40-46 46-18 20 6 40-8" fill="none" stroke="#2b4d9c" stroke-width="3.4" stroke-linecap="round"/><rect x="230" y="346" width="150" height="1.6" fill="#23312e"/>` + bars(230, 358, [92]),
-    b1: `<rect x="40" y="44" width="42" height="42" rx="9" fill="#3b7a9e"/>` + text(94, 72, "Beispiel Versicherung", 19, 'font-weight="700"') + bars(40, 128, [126, 104, 116]) +
-      text(40, 226, "Ihr neuer Beitrag", 24, 'font-weight="700"') + bars(40, 250, [340, 332, 338, 300]) + bars(40, 344, [336, 328, 340, 180]) + bars(40, 460, [130, 90]),
+    b1: `<rect x="40" y="44" width="42" height="42" rx="9" fill="#3b7a9e"/>` + text(94, 72, tr("Beispiel Versicherung"), 19, 'font-weight="700"') + bars(40, 128, [126, 104, 116]) +
+      text(40, 226, tr("Ihr neuer Beitrag"), 24, 'font-weight="700"') + bars(40, 250, [340, 332, 338, 300]) + bars(40, 344, [336, 328, 340, 180]) + bars(40, 460, [130, 90]),
   };
   const paper = (kind) =>
     `<svg viewBox="0 0 420 594" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="420" height="594" fill="#fdfcf8"/>${ART[kind]}</svg>`;
@@ -60,9 +69,9 @@
   };
   const QR = "M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM14 9h1v1h-1zM18 9h1v1h-1zM20 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM16 11h1v1h-1zM19 11h1v1h-1zM1 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM18 12h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM17 13h1v1h-1zM19 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM14 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM0 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM20 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM12 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1z";
   const STAMP = {
-    in: '<div class="st st-in">EINGEGANGEN<br>26.12.2026</div>',
-    paid: '<div class="st st-paid">BEZAHLT<br>26.12.2026</div>',
-    asn: `<div class="st st-asn"><svg viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true"><path d="${QR}"/></svg><span><b>ASN00042</b>Rechnung<br>26.12.2026</span></div>`,
+    in: `<div class="st st-in">${tr("EINGEGANGEN")}<br>${tr("26.12.2026")}</div>`,
+    paid: `<div class="st st-paid">${tr("BEZAHLT")}<br>${tr("26.12.2026")}</div>`,
+    asn: `<div class="st st-asn"><svg viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true"><path d="${QR}"/></svg><span><b>ASN00042</b>${tr("Rechnung")}<br>${tr("26.12.2026")}</span></div>`,
   };
 
   // ---- Fenster --------------------------------------------------------------
@@ -77,14 +86,14 @@
         <div class="sl-win">
           <div class="sl-side"><div class="sl-lights"><i></i><i></i><i></i><b>Scanless</b></div>
             <div class="sl-rows"></div>
-            <div class="sl-foot"><span>${ICON.doc}Leeres Dokument</span><span>${ICON.down}Dateien importieren …</span><em></em></div></div>
+            <div class="sl-foot"><span>${ICON.doc}${tr("Leeres Dokument")}</span><span>${ICON.down}${tr("Dateien importieren …")}</span><em></em></div></div>
           <div class="sl-mid">
             <div class="sl-status"><i></i><span></span></div>
-            <div class="sl-acts"><span class="sl-btn pri" data-b="scan">${ICON.scan}Seite scannen</span><span class="sl-btn" data-b="new">${ICON.plus}Neues Dokument scannen</span></div>
+            <div class="sl-acts"><span class="sl-btn pri" data-b="scan">${ICON.scan}${tr("Seite scannen")}</span><span class="sl-btn" data-b="new">${ICON.plus}${tr("Neues Dokument scannen")}</span></div>
             <div class="sl-page"><div class="under"></div><div class="over"></div><div class="stamps"></div><div class="beam"></div></div>
-            <div class="sl-ctl"><span class="cnt"></span><span>${ICON.turn}Drehen</span><span data-b="cut">${ICON.cut}Ab hier neues Dokument</span><span>${ICON.trash}Seite löschen</span></div>
+            <div class="sl-ctl"><span class="cnt"></span><span>${ICON.turn}${tr("Drehen")}</span><span data-b="cut">${ICON.cut}${tr("Ab hier neues Dokument")}</span><span>${ICON.trash}${tr("Seite löschen")}</span></div>
             <div class="sl-strip"></div>
-            <div class="sl-hints"><b>↑ ↓</b> Dokument wechseln <b>← →</b> Seite wechseln <b>⇥</b> nächstes Feld</div>
+            <div class="sl-hints"><b>↑ ↓</b> ${tr("Dokument wechseln")} <b>← →</b> ${tr("Seite wechseln")} <b>⇥</b> ${tr("nächstes Feld")}</div>
           </div>
           <div class="sl-insp"><div class="card"></div></div>
           <div class="sl-arch"></div>
@@ -113,9 +122,9 @@
         if (spin) spin.style.transform = `rotate(${(s.t * 400) % 360}deg)`;
       });
       const pages = s.docs.reduce((n, d) => n + (d.n || 0), 0);
-      this.html(".sl-foot em", `${s.docs.length} ${s.docs.length === 1 ? "Dokument" : "Dokumente"} · ${pages} ${pages === 1 ? "Seite" : "Seiten"}`);
+      this.html(".sl-foot em", `${docCount(s.docs.length)} · ${pageCount(pages)}`);
       const scanning = s.scan != null;
-      this.html(".sl-status span", scanning ? "Scannt …" : "EPSON DS-80W bereit");
+      this.html(".sl-status span", scanning ? tr("Scannt …") : tr("EPSON DS-80W bereit"));
       this.$(".sl-status").classList.toggle("busy", scanning);
       this.el.querySelectorAll("[data-b]").forEach((b) => {
         const p = (s.press && s.press[b.dataset.b]) || 0;
@@ -140,7 +149,7 @@
         e.style.transform = `translate(-50%,-50%) rotate(${-(x.r || 0)}deg) scale(${lerp(1.5, 1, out(a))})`;
       });
       const n = s.strip.length;
-      this.html(".sl-ctl .cnt", `Seite ${s.cur + 1} von ${n}`);
+      this.html(".sl-ctl .cnt", tr("Seite {1} von {2}").replace("{1}", s.cur + 1).replace("{2}", n));
       this.$('[data-b="cut"]').style.display = s.cur > 0 ? "" : "none";
       this.html(".sl-strip", s.strip.map((k, i) => `<div class="tn${i === s.cur ? " sel" : ""}">${paper(k)}<u>${i + 1}</u></div>`).join("") + (s.mark != null ? `<s class="ins" style="left:${7 + s.mark * 71}px"></s>` : ""));
       this.el.querySelectorAll(".tn").forEach((e, i) => {
@@ -192,23 +201,23 @@
   const field = (label, value, opt = {}) =>
     `<label>${label}</label>${opt.chips ? `<div class="chips">${opt.chips.map((c) => `<i>${c}</i>`).join("")}</div>` : ""}<div class="f${opt.focus ? " on" : ""}${value ? "" : " ph"}">${value || opt.ph || ""}${opt.focus ? '<s class="caret"></s>' : ""}</div>${opt.list ? `<div class="sug">${opt.list.map((l, i) => `<div class="${i === 0 ? "hi" : ""}">${l}</div>`).join("")}</div>` : ""}${opt.tips?.length ? `<div class="tips">${opt.tips.map((x) => `<i>${ICON.spark}${x}</i>`).join("")}</div>` : ""}`;
   function inspector(o) {
-    const badge = o.badge === "open" ? `<p class="bd blue">${ICON.open}Offen, nimmt die nächste Seite auf</p>`
-      : o.badge === "send" ? '<p class="bd">Paperless verarbeitet …</p>'
-      : o.badge === "done" ? `<p class="bd">${ICON.done}In Paperless</p>` : `<p class="bd">${o.badge || ""}</p>`;
-    const head = `<h4>${o.title}</h4>${badge}` + (o.copy ? `<div class="cp"><b>${o.copy}</b>Das Original bleibt als frühere Version erhalten.</div>` : "");
+    const badge = o.badge === "open" ? `<p class="bd blue">${ICON.open}${tr("Offen, nimmt die nächste Seite auf")}</p>`
+      : o.badge === "send" ? `<p class="bd">${tr("Paperless verarbeitet …")}</p>`
+      : o.badge === "done" ? `<p class="bd">${ICON.done}${tr("In Paperless")}</p>` : `<p class="bd">${o.badge || ""}</p>`;
+    const head = `<h4>${o.title}</h4>${badge}` + (o.copy ? `<div class="cp"><b>${o.copy}</b>${tr("Das Original bleibt als frühere Version erhalten.")}</div>` : "");
     if (o.stamps) {
-      return head + `<label>Stempel</label>` + ["in", "paid", "asn"].map((k, i) =>
-        `<div class="tile">${STAMP[k]}</div><small>${["Eingang", "Bezahlt", "ASN"][i]}</small>`).join("") + '<p class="hint">Klicken: auf Seite 1 setzen. Oder auf die Seite ziehen.</p>';
+      return head + `<label>${tr("Stempel")}</label>` + ["in", "paid", "asn"].map((k, i) =>
+        `<div class="tile">${STAMP[k]}</div><small>${[tr("Eingang"), tr("Bezahlt"), "ASN"][i]}</small>`).join("") + `<p class="hint">${tr("Klicken: auf Seite 1 setzen. Oder auf die Seite ziehen.")}</p>`;
     }
-    const ai = o.ai === "busy" ? `<p class="ai">${ICON.spin}Vorschläge werden ermittelt …</p>`
-      : o.ai === "ready" ? `<p class="ai"><span data-b="all">${ICON.spark}Alle Vorschläge übernehmen</span></p>` : "";
+    const ai = o.ai === "busy" ? `<p class="ai">${ICON.spin}${tr("Vorschläge werden ermittelt …")}</p>`
+      : o.ai === "ready" ? `<p class="ai"><span data-b="all">${ICON.spark}${tr("Alle Vorschläge übernehmen")}</span></p>` : "";
     return head + ai +
-      field("Titel", o.f?.title, { ph: "Titel (optional)", focus: o.focus === "title", tips: o.tips?.title }) +
-      field("Korrespondent", o.f?.corr, { ph: "Korrespondent suchen …", focus: o.focus === "corr", list: o.focus === "corr" ? o.list : null, tips: o.tips?.corr }) +
-      field("Dokumenttyp", o.f?.type, { ph: "Dokumenttyp suchen …", focus: o.focus === "type", list: o.focus === "type" ? o.list : null, tips: o.tips?.type }) +
-      field("Tags", o.f?.tag, { ph: "Tag suchen …", focus: o.focus === "tag", chips: o.f?.tags, list: o.focus === "tag" ? o.list : null, tips: o.tips?.tag }) +
-      `<div class="go"><span data-b="send" class="${o.off ? "off" : ""}">${ICON.send}${o.send || "An Paperless senden"}</span><span class="del">${ICON.trash}</span></div>` +
-      (o.merge ? `<div class="mg">${ICON.merge}Mit vorigem Dokument zusammenfügen</div>` : "");
+      field(tr("Titel"), o.f?.title, { ph: tr("Titel (optional)"), focus: o.focus === "title", tips: o.tips?.title }) +
+      field(tr("Korrespondent"), o.f?.corr, { ph: tr("Korrespondent suchen …"), focus: o.focus === "corr", list: o.focus === "corr" ? o.list : null, tips: o.tips?.corr }) +
+      field(tr("Dokumenttyp"), o.f?.type, { ph: tr("Dokumenttyp suchen …"), focus: o.focus === "type", list: o.focus === "type" ? o.list : null, tips: o.tips?.type }) +
+      field(tr("Tags"), o.f?.tag, { ph: tr("Tag suchen …"), focus: o.focus === "tag", chips: o.f?.tags, list: o.focus === "tag" ? o.list : null, tips: o.tips?.tag }) +
+      `<div class="go"><span data-b="send" class="${o.off ? "off" : ""}">${ICON.send}${o.send || tr("An Paperless senden")}</span><span class="del">${ICON.trash}</span></div>` +
+      (o.merge ? `<div class="mg">${ICON.merge}${tr("Mit vorigem Dokument zusammenfügen")}</div>` : "");
   }
   const keys = (list) => `<div class="keys">${list.map(([k, l, wide]) => `<div class="key${wide ? " wide" : ""}"><b>${k}</b><span>${l}</span></div>`).join("")}</div>`;
 
@@ -230,10 +239,10 @@
     const open = docs[docs.length - 1];
     return {
       t, scan, press, sel: open.k,
-      docs: docs.map((d) => ({ k: d.k, art: d.pages[0], n: d.pages.length, title: `Dokument ${d.k + 1}`, sub: d.pages.length === 1 ? "1 Seite" : d.pages.length + " Seiten", icon: d === open ? "open" : "", a: out(seg(t, d.start, d.start + 0.45)) })),
+      docs: docs.map((d) => ({ k: d.k, art: d.pages[0], n: d.pages.length, title: tr(`Dokument ${d.k + 1}`), sub: pageCount(d.pages.length), icon: d === open ? "open" : "", a: out(seg(t, d.start, d.start + 0.45)) })),
       page: open.pages[open.pages.length - 1], strip: open.pages, cur: open.pages.length - 1,
-      insp: inspector({ title: `Dokument ${open.k + 1}`, badge: "open", send: docs.length > 1 ? `${docs.length} an Paperless senden` : "" }),
-      foot: keys([["Leertaste", "nächste Seite", true], ["N", "neues Dokument"]]),
+      insp: inspector({ title: tr(`Dokument ${open.k + 1}`), badge: "open", send: docs.length > 1 ? tr(`${docs.length} an Paperless senden`) : "" }),
+      foot: keys([[tr("Leertaste"), tr("nächste Seite"), true], ["N", tr("neues Dokument")]]),
       footStyle: (el) => {
         const k = el.querySelectorAll(".key b");
         [down.space, down.n].forEach((v, i) => {
@@ -251,15 +260,15 @@
     const all = ["r1", "r2", "m1", "m2"];
     const a = out(seg(t, 3.1, 3.6)) * (1 - seg(t, 6.5, 6.7));
     const docs = cut
-      ? [{ k: 0, art: "r1", n: 2, title: "Dokument 1", sub: "2 Seiten" }, { k: 1, art: "m1", n: 2, title: "Dokument 2", sub: "2 Seiten", icon: "open", a }]
-      : [{ k: 0, art: "r1", n: 4, title: "Dokument 1", sub: "4 Seiten", icon: "open" }];
+      ? [{ k: 0, art: "r1", n: 2, title: tr("Dokument 1"), sub: tr("2 Seiten") }, { k: 1, art: "m1", n: 2, title: tr("Dokument 2"), sub: tr("2 Seiten"), icon: "open", a }]
+      : [{ k: 0, art: "r1", n: 4, title: tr("Dokument 1"), sub: tr("4 Seiten"), icon: "open" }];
     const cur = cut ? 0 : t >= 6.7 ? 2 : sel2 ? 2 : 3;
     const strip = cut ? ["m1", "m2"] : all;
     return {
       t, docs, sel: cut ? 1 : 0, strip, cur, page: strip[cur],
       press: { cut: pulse(t, 2.9) },
       gap: cut ? null : { at: 2, p: ease(seg(t, 1.6, 2.2)) * (t < 6.7 ? 1 : 0) + (t >= 6.7 ? 1 - ease(seg(t, 6.7, 7.3)) : 0) },
-      insp: inspector({ title: cut ? "Dokument 2" : "Dokument 1", badge: "open", merge: cut, send: cut ? "2 an Paperless senden" : "" }),
+      insp: inspector({ title: cut ? tr("Dokument 2") : tr("Dokument 1"), badge: "open", merge: cut, send: cut ? tr("2 an Paperless senden") : "" }),
       cursor: mouse(t, [[0, 800, 700], [0.4, 800, 700], [1.2, 596, 612], [2.0, 596, 612], [2.8, 616, 536], [4.2, 616, 536], [5.7, 1050, 470], [7.4, 1050, 470], [8.2, 940, 690]], [1.2, 2.9, 6.5]),
     };
   }
@@ -275,33 +284,33 @@
     const c = mouse(t, [[0, 1130, 660], [0.8, from.x, from.y], [1.0, from.x, from.y], [2.2, to.x, to.y], [2.6, to.x, to.y], [3.7, 1055, 432], [4.4, 1055, 432], [5.4, 1055, 314], [6.2, 1055, 314], [7, 1100, 600]], [3.8, 5.5]);
     if (dragging) c.down = 1;
     return {
-      t, docs: [{ k: 0, art: "r1", n: 2, title: "Stromrechnung", sub: "2 Seiten · Stadtwerke", icon: "open" }], sel: 0,
+      t, docs: [{ k: 0, art: "r1", n: 2, title: tr("Stromrechnung"), sub: tr("2 Seiten · Stadtwerke"), icon: "open" }], sel: 0,
       strip: ["r1", "r2"], cur: 0, page: "r1", stamps, cursor: c,
       drag: dragging ? { k: "in", x: lerp(from.x, to.x, p), y: lerp(from.y, to.y, p) } : null,
-      insp: inspector({ title: "Stromrechnung", badge: "open", stamps: true }),
+      insp: inspector({ title: tr("Stromrechnung"), badge: "open", stamps: true }),
     };
   }
 
   // ---- Szene 4: Metadaten und Senden -----------------------------------------
   function sceneSend(t) {
     const type = (s, at) => s.slice(0, Math.floor(clamp((t - at) / 0.11, 0, s.length)));
-    const f = { title: type("Stromrechnung", 0.4), tags: [] };
+    const f = { title: type(tr("Stromrechnung"), 0.4), tags: [] };
     let focus = "title", list = null;
-    if (t >= 2.1) { focus = "corr"; f.corr = type("sta", 2.2); if (t >= 2.4) list = ["Stadtwerke Musterstadt", "Stadtbibliothek"]; }
-    if (t >= 3.2) { f.corr = "Stadtwerke Musterstadt"; focus = "type"; f.type = type("re", 3.4); list = t >= 3.55 ? ["Rechnung", "Reisebeleg"] : null; }
-    if (t >= 4.2) { f.type = "Rechnung"; focus = "tag"; f.tag = type("st", 4.4); list = t >= 4.55 ? ["Steuer 2026", "Strom"] : null; }
-    if (t >= 5.2) { f.tags = ["Steuer 2026"]; f.tag = ""; list = null; }
+    if (t >= 2.1) { focus = "corr"; f.corr = type(tr("sta"), 2.2); if (t >= 2.4) list = [tr("Stadtwerke Musterstadt"), tr("Stadtbibliothek")]; }
+    if (t >= 3.2) { f.corr = tr("Stadtwerke Musterstadt"); focus = "type"; f.type = type(tr("re"), 3.4); list = t >= 3.55 ? [tr("Rechnung"), tr("Reisebeleg")] : null; }
+    if (t >= 4.2) { f.type = tr("Rechnung"); focus = "tag"; f.tag = type(tr("st"), 4.4); list = t >= 4.55 ? [tr("Steuer 2026"), tr("Strom")] : null; }
+    if (t >= 5.2) { f.tags = [tr("Steuer 2026")]; f.tag = ""; list = null; }
     if (t >= 5.7) focus = null;
     const sent = t >= 7.0;
     const doneAt = [8.1, 8.5, 8.9];
     const mk = (k, art, n, title, sub) => ({ k, art, n, title, sub, icon: !sent ? (k === 0 ? "open" : "") : t >= doneAt[k] ? "done" : "spin" });
-    const name = f.title || "Dokument 1";
+    const name = f.title || tr("Dokument 1");
     return {
       t, sel: 0, strip: ["r1", "r2"], cur: 0, page: "r1",
       stamps: [{ k: "in", x: 0.5, y: 0.225 }, { k: "asn", x: 0.76, y: 0.075 }],
-      docs: [mk(0, "r1", 2, name, t >= 3.2 ? "2 Seiten · Stadtwerke" : "2 Seiten"), mk(1, "m1", 3, "Mietvertrag", "3 Seiten"), mk(2, "b1", 1, "Beitragsanpassung", "1 Seite")],
+      docs: [mk(0, "r1", 2, name, t >= 3.2 ? tr("2 Seiten · Stadtwerke") : tr("2 Seiten")), mk(1, "m1", 3, tr("Mietvertrag"), tr("3 Seiten")), mk(2, "b1", 1, tr("Beitragsanpassung"), tr("1 Seite"))],
       press: { send: pulse(t, 6.9) },
-      insp: inspector({ title: name, badge: !sent ? "open" : t >= 8.1 ? "done" : "send", f, focus, list, send: "3 an Paperless senden", off: sent }),
+      insp: inspector({ title: name, badge: !sent ? "open" : t >= 8.1 ? "done" : "send", f, focus, list, send: tr("3 an Paperless senden"), off: sent }),
       cursor: { ...mouse(t, [[0, 1000, 700], [5.7, 1000, 700], [6.6, 1020, 426], [8, 1020, 426], [9, 960, 680]], [6.9]), a: seg(t, 5.5, 5.8) },
     };
   }
@@ -317,8 +326,8 @@
     }
     return {
       t, scan, sel: 0, strip: pages, cur: pages.length - 1, page: pages[pages.length - 1],
-      docs: [{ k: 0, art: "m1", n: pages.length, title: "Mietvertrag", sub: pages.length + (pages.length === 1 ? " Seite" : " Seiten"), icon: "open" }],
-      insp: inspector({ title: "Mietvertrag", badge: "open", f: { title: "Mietvertrag", corr: "Hausverwaltung Beispiel", type: "Vertrag" } }),
+      docs: [{ k: 0, art: "m1", n: pages.length, title: tr("Mietvertrag"), sub: pageCount(pages.length), icon: "open" }],
+      insp: inspector({ title: tr("Mietvertrag"), badge: "open", f: { title: tr("Mietvertrag"), corr: tr("Hausverwaltung Beispiel"), type: tr("Vertrag") } }),
       foot: `<div class="dev"><div class="sheet">${paper(art)}</div><div class="slot"></div><div class="body"><i></i><b></b></div></div>`,
       footStyle: (el) => {
         const y = feed < 0.35 ? lerp(-190, -128, ease(feed / 0.35)) : lerp(-128, 70, ease((feed - 0.35) / 0.65));
@@ -333,18 +342,18 @@
   // ---- Szene 6: Dokument aus Paperless holen und als neue Version senden ------
   function archiveWindow(o) {
     const rows = o.rows.map((r) => `<div class="ar${r.k === o.sel ? " sel" : ""}"><div class="th">${paper(r.art)}</div><div class="tx"><b>${r.title}</b><small>${r.sub}</small></div></div>`).join("");
-    const menu = o.menu ? `<div class="vm"><div class="hi">Neueste Version</div><div>Version 2 – Bearbeitet mit Scanless</div><div>Version 1 (Original)</div></div>` : "";
+    const menu = o.menu ? `<div class="vm"><div class="hi">${tr("Neueste Version")}</div><div>${tr("Version 2 – Bearbeitet mit Scanless")}</div><div>${tr("Version 1 (Original)")}</div></div>` : "";
     return `<div class="aw"><div class="al"><div class="sl-lights"><i></i><i></i><i></i></div>
-      <div class="q">${ICON.find}${o.q ? `<span>${o.q}</span>` : ""}${o.typing ? '<s class="caret"></s>' : ""}${o.q ? "" : '<span class="ph">Titel und Inhalt durchsuchen</span>'}</div>${rows}<em>${o.count}</em></div>
-      <div class="av"><div class="at"><b>${o.title || "Paperless-Archiv"}</b>${o.versions ? '<span class="vp">Neueste Version ⌄</span>' : ""}<span class="ed${o.title ? "" : " off"}">${ICON.edit}Bearbeiten</span></div>
-      <div class="ap">${o.page ? paper(o.page) : "<p>Kein Dokument gewählt</p>"}</div>${menu}</div></div>`;
+      <div class="q">${ICON.find}${o.q ? `<span>${o.q}</span>` : ""}${o.typing ? '<s class="caret"></s>' : ""}${o.q ? "" : `<span class="ph">${tr("Titel und Inhalt durchsuchen")}</span>`}</div>${rows}<em>${o.count}</em></div>
+      <div class="av"><div class="at"><b>${o.title || tr("Paperless-Archiv")}</b>${o.versions ? `<span class="vp">${tr("Neueste Version")} ⌄</span>` : ""}<span class="ed${o.title ? "" : " off"}">${ICON.edit}${tr("Bearbeiten")}</span></div>
+      <div class="ap">${o.page ? paper(o.page) : `<p>${tr("Kein Dokument gewählt")}</p>`}</div>${menu}</div></div>`;
   }
   function sceneArchive(t) {
-    const q = "mietv".slice(0, Math.floor(clamp((t - 0.7) / 0.13, 0, 5)));
+    const q = tr("mietv").slice(0, Math.floor(clamp((t - 0.7) / 0.13, 0, 5)));
     const all = [
-      { k: "b", art: "b1", title: "Beitragsanpassung", sub: "18.12.2026 · 1 Seite" },
-      { k: "r", art: "r1", title: "Stromrechnung", sub: "02.12.2026 · 2 Seiten" },
-      { k: "m", art: "m1", title: "Mietvertrag", sub: "14.03.2026 · 2 Seiten" },
+      { k: "b", art: "b1", title: tr("Beitragsanpassung"), sub: tr("18.12.2026 · 1 Seite") },
+      { k: "r", art: "r1", title: tr("Stromrechnung"), sub: tr("02.12.2026 · 2 Seiten") },
+      { k: "m", art: "m1", title: tr("Mietvertrag"), sub: tr("14.03.2026 · 2 Seiten") },
     ];
     const found = t >= 1.6, picked = t >= 2.6, back = t >= 9.4;
     const scanAt = 5.2, sentAt = 7.7, doneAt = 8.6;
@@ -352,10 +361,10 @@
     const scan = added && t < scanAt + 1.3 ? ease(seg(t, scanAt + 0.2, scanAt + 1.3)) : null;
     const strip = added ? ["m1", "m2", "m3"] : ["m1", "m2"];
     const archive = back
-      ? { a: out(seg(t, 9.4, 9.8)), html: archiveWindow({ q: "mietv", rows: [{ ...all[2], sub: "3 Seiten · 2 Versionen" }], sel: "m", count: "1 Treffer", title: "Mietvertrag", page: "m1", versions: true, menu: t >= 10.4 }) }
-      : { a: 1 - ease(seg(t, 4.0, 4.4)), html: archiveWindow({ q, typing: !found, rows: found ? [all[2]] : all, sel: picked ? "m" : "", count: found ? "1 Treffer" : "3 Dokumente, neueste zuerst", title: picked ? "Mietvertrag" : "", page: picked ? "m1" : "" }) };
-    const copy = { k: 1, art: "m1", n: strip.length, title: "Mietvertrag", sub: `<span class="tight">${added ? "Neue Version · 3 Seiten" : "Aus Paperless · 2 Seiten"}</span>`, icon: done ? "done" : sent ? "spin" : "open", a: out(seg(t, 3.9, 4.4)) };
-    const docs = [{ k: 0, art: "r1", n: 2, title: "Stromrechnung", sub: "2 Seiten · Stadtwerke", icon: "done" }];
+      ? { a: out(seg(t, 9.4, 9.8)), html: archiveWindow({ q: tr("mietv"), rows: [{ ...all[2], sub: tr("3 Seiten · 2 Versionen") }], sel: "m", count: tr("1 Treffer"), title: tr("Mietvertrag"), page: "m1", versions: true, menu: t >= 10.4 }) }
+      : { a: 1 - ease(seg(t, 4.0, 4.4)), html: archiveWindow({ q, typing: !found, rows: found ? [all[2]] : all, sel: picked ? "m" : "", count: found ? tr("1 Treffer") : tr("3 Dokumente, neueste zuerst"), title: picked ? tr("Mietvertrag") : "", page: picked ? "m1" : "" }) };
+    const copy = { k: 1, art: "m1", n: strip.length, title: tr("Mietvertrag"), sub: `<span class="tight">${added ? tr("Neue Version · 3 Seiten") : tr("Aus Paperless · 2 Seiten")}</span>`, icon: done ? "done" : sent ? "spin" : "open", a: out(seg(t, 3.9, 4.4)) };
+    const docs = [{ k: 0, art: "r1", n: 2, title: tr("Stromrechnung"), sub: tr("2 Seiten · Stadtwerke"), icon: "done" }];
     if (t >= 3.9) docs.push(copy);
     const own = t >= 3.9;
     return {
@@ -363,8 +372,8 @@
       strip: own ? strip : ["r1", "r2"], cur: own ? strip.length - 1 : 0, page: own ? strip[strip.length - 1] : "r1",
       press: { edit: pulse(t, 3.7), scan: pulse(t, scanAt), send: pulse(t, sentAt - 0.1) },
       insp: own
-        ? inspector({ title: "Mietvertrag", badge: done ? "done" : sent ? "send" : "open", copy: added ? "Wird als neue Version gesendet" : "Noch nichts geändert", f: { title: "Mietvertrag", corr: "Hausverwaltung Beispiel", type: "Vertrag" }, off: !added || sent })
-        : inspector({ title: "Stromrechnung", badge: "done", f: { title: "Stromrechnung", corr: "Stadtwerke Musterstadt", type: "Rechnung" }, off: true }),
+        ? inspector({ title: tr("Mietvertrag"), badge: done ? "done" : sent ? "send" : "open", copy: added ? tr("Wird als neue Version gesendet") : tr("Noch nichts geändert"), f: { title: tr("Mietvertrag"), corr: tr("Hausverwaltung Beispiel"), type: tr("Vertrag") }, off: !added || sent })
+        : inspector({ title: tr("Stromrechnung"), badge: "done", f: { title: tr("Stromrechnung"), corr: tr("Stadtwerke Musterstadt"), type: tr("Rechnung") }, off: true }),
       cursor: mouse(t, [[0, 560, 560], [1.7, 560, 560], [2.4, 420, 205], [2.8, 420, 205], [3.6, 1080, 84], [4.2, 1080, 84], [5.1, 480, 82], [5.8, 480, 82], [7.5, 1010, 516], [8.4, 1010, 516], [9.4, 940, 300], [10.2, 930, 84], [10.8, 930, 84], [11.6, 900, 176]], [2.5, 3.7, scanAt, sentAt - 0.1, 10.3]),
     };
   }
@@ -373,13 +382,13 @@
   function sceneSuggestions(t) {
     const readAt = 2.0, titleAt = 4.2, allAt = 6.6;
     const ready = t >= readAt, titled = t >= titleAt, all = t >= allAt;
-    const f = { title: titled ? "Strom Dezember" : "", tags: [] };
-    if (all) { f.corr = "Stadtwerke Musterstadt"; f.type = "Rechnung"; f.tags = ["Strom", "Steuer 2026"]; }
-    const tips = ready && !all ? { title: titled ? [] : ["Strom Dezember"], corr: ["Stadtwerke Musterstadt"], type: ["Rechnung"], tag: ["Strom", "Steuer 2026"] } : null;
-    const name = f.title || "Dokument 1";
+    const f = { title: titled ? tr("Strom Dezember") : "", tags: [] };
+    if (all) { f.corr = tr("Stadtwerke Musterstadt"); f.type = tr("Rechnung"); f.tags = [tr("Strom"), tr("Steuer 2026")]; }
+    const tips = ready && !all ? { title: titled ? [] : [tr("Strom Dezember")], corr: [tr("Stadtwerke Musterstadt")], type: [tr("Rechnung")], tag: [tr("Strom"), tr("Steuer 2026")] } : null;
+    const name = f.title || tr("Dokument 1");
     return {
       t, sel: 0, strip: ["r1", "r2"], cur: 0, page: "r1",
-      docs: [{ k: 0, art: "r1", n: 2, title: name, sub: all ? "2 Seiten · Stadtwerke" : "2 Seiten", icon: "open" }],
+      docs: [{ k: 0, art: "r1", n: 2, title: name, sub: all ? tr("2 Seiten · Stadtwerke") : tr("2 Seiten"), icon: "open" }],
       press: { all: pulse(t, allAt - 0.1) },
       insp: inspector({ title: name, badge: "open", f, tips, ai: !ready ? "busy" : all ? null : "ready" }),
       cursor: mouse(t, [[0, 860, 640], [2.8, 860, 640], [3.9, 1010, 230], [4.7, 1010, 230], [6.2, 1060, 128], [7.2, 1060, 128], [8.6, 880, 660]], [titleAt - 0.1, allAt - 0.1]),
@@ -403,9 +412,9 @@
     const cur = sorted ? 1 : strip.length - 1;
     const p = ease(seg(t, grab + 0.1, drop - 0.15));
     const all = t >= allAt, sent = t >= sentAt, done = t >= doneAt;
-    const f = all ? { title: "Mietvertrag", corr: "Hausverwaltung Beispiel", type: "Vertrag", tags: ["Wohnung"] } : { tags: [] };
-    const tips = t >= readyAt && !all ? { title: ["Mietvertrag"], corr: ["Hausverwaltung Beispiel"], type: ["Vertrag"], tag: ["Wohnung"] } : null;
-    const name = f.title || "Dokument 2";
+    const f = all ? { title: tr("Mietvertrag"), corr: tr("Hausverwaltung Beispiel"), type: tr("Vertrag"), tags: [tr("Wohnung")] } : { tags: [] };
+    const tips = t >= readyAt && !all ? { title: [tr("Mietvertrag")], corr: [tr("Hausverwaltung Beispiel")], type: [tr("Vertrag")], tag: [tr("Wohnung")] } : null;
+    const name = f.title || tr("Dokument 2");
     const step = t < 3.6 ? 0 : t < 6.1 ? 1 : 2;
     const c = mouse(t, [[0, 700, 690], [3.4, 700, 690], [4.2, 651, 611], [grab, 651, 611], [drop, 548, 611], [5.9, 548, 611], [7.6, 1050, 128], [8.4, 1050, 128], [9.4, 1010, 440], [10.2, 1010, 440], [11.6, 900, 660]], [allAt - 0.1, sentAt - 0.1]);
     if (dragging) { c.down = 1; c.x = lerp(651, 548, p); c.y = 611 - 58 * clamp(Math.sin(p * Math.PI) * 1.6); }
@@ -413,25 +422,25 @@
       t, scan, sel: 1, strip, cur, page: strip[cur], cursor: { ...c, a: seg(t, 3.2, 3.6) },
       press: { scan: press, all: pulse(t, allAt - 0.1), send: pulse(t, sentAt - 0.1) },
       docs: [
-        { k: 0, art: "r1", n: 2, title: "Stromrechnung", sub: "2 Seiten · Stadtwerke", icon: "done" },
-        { k: 1, art: "m1", n: strip.length, title: name, sub: strip.length === 1 ? "1 Seite" : strip.length + " Seiten", icon: done ? "done" : sent ? "spin" : "open" },
+        { k: 0, art: "r1", n: 2, title: tr("Stromrechnung"), sub: tr("2 Seiten · Stadtwerke"), icon: "done" },
+        { k: 1, art: "m1", n: strip.length, title: name, sub: pageCount(strip.length), icon: done ? "done" : sent ? "spin" : "open" },
       ],
       lift: dragging ? 2 : null, mark: dragging && p > 0.45 ? 1 : null,
       drag: dragging ? { page: "m2", x: lerp(651, 548, p), y: 611 - 58 * clamp(Math.sin(p * Math.PI) * 1.6) } : null,
       insp: inspector({ title: name, badge: done ? "done" : sent ? "send" : "open", f, tips, off: sent, ai: t < 3.3 || all ? null : tips ? "ready" : "busy" }),
-      foot: `<div class="steps">${["Scannen", "Seiten anordnen", "Metadaten erfassen und ablegen"].map((x, i) => `<span class="${i === step ? "on" : ""}">${x}</span>`).join("")}</div>`,
+      foot: `<div class="steps">${[tr("Scannen"), tr("Seiten anordnen"), tr("Metadaten erfassen und ablegen")].map((x, i) => `<span class="${i === step ? "on" : ""}">${x}</span>`).join("")}</div>`,
     };
   }
 
   const SCENES = {
-    ueberblick: { fn: sceneOverview, dur: 13, still: 5.2, crop: [250, 0, 950, 810], alt: "Drei Seiten eines Mietvertrags werden gescannt und per Ziehen in die richtige Reihenfolge gebracht. Titel, Korrespondent, Dokumenttyp und Tag werden aus den Vorschlägen übernommen, danach landet das Dokument in Paperless." },
-    trennen: { fn: sceneSplitWhileScanning, dur: 10, still: 5.4, crop: [0, 0, 860, 810], alt: "Leertaste scannt die nächste Seite ins selbe Dokument, die Taste N beginnt ein neues." },
-    schere: { fn: sceneScissors, dur: 8.6, still: 2.4, crop: [255, 55, 650, 650], alt: "Ein Klick auf die Schere trennt ein Dokument ab der gewählten Seite, ein weiterer Klick fügt es wieder zusammen." },
-    stempel: { fn: sceneStamps, dur: 8, still: 6.8, crop: [442, 0, 750, 750], alt: "Ein Eingangsstempel wird auf die Rechnung gezogen, ASN-Etikett und Bezahlt-Stempel folgen per Klick." },
-    senden: { fn: sceneSend, dur: 10.4, still: 5.0, crop: [720, 0, 480, 480], alt: "Korrespondent, Dokumenttyp und Tag werden getippt und ausgewählt, danach gehen drei Dokumente an Paperless." },
-    einlegen: { fn: sceneAutoScan, dur: 7, still: 2.1, crop: [250, 155, 660, 660], alt: "Ein Blatt wird in den Scanner gelegt, der Scan startet von selbst." },
-    vorschlaege: { fn: sceneSuggestions, dur: 10.5, still: 3.0, crop: [442, 0, 750, 750], alt: "Scanless schlägt zu einer gescannten Stromrechnung Titel, Korrespondent, Dokumenttyp und Tags vor. Ein Klick übernimmt den Titel, ein weiterer alle übrigen Vorschläge." },
-    archiv: { fn: sceneArchive, dur: 13, still: 11.8, crop: [250, 0, 950, 750], alt: "Ein Mietvertrag wird im Paperless-Archiv gesucht und geöffnet, eine Seite dazugescannt und das Ergebnis als neue Version gesendet. Das Original bleibt als Version 1 erhalten." },
+    ueberblick: { fn: sceneOverview, dur: 13, still: 5.2, crop: [250, 0, 950, 810], alt: tr("Drei Seiten eines Mietvertrags werden gescannt und per Ziehen in die richtige Reihenfolge gebracht. Titel, Korrespondent, Dokumenttyp und Tag werden aus den Vorschlägen übernommen, danach landet das Dokument in Paperless.") },
+    trennen: { fn: sceneSplitWhileScanning, dur: 10, still: 5.4, crop: [0, 0, 860, 810], alt: tr("Leertaste scannt die nächste Seite ins selbe Dokument, die Taste N beginnt ein neues.") },
+    schere: { fn: sceneScissors, dur: 8.6, still: 2.4, crop: [255, 55, 650, 650], alt: tr("Ein Klick auf die Schere trennt ein Dokument ab der gewählten Seite, ein weiterer Klick fügt es wieder zusammen.") },
+    stempel: { fn: sceneStamps, dur: 8, still: 6.8, crop: [442, 0, 750, 750], alt: tr("Ein Eingangsstempel wird auf die Rechnung gezogen, ASN-Etikett und Bezahlt-Stempel folgen per Klick.") },
+    senden: { fn: sceneSend, dur: 10.4, still: 5.0, crop: [720, 0, 480, 480], alt: tr("Korrespondent, Dokumenttyp und Tag werden getippt und ausgewählt, danach gehen drei Dokumente an Paperless.") },
+    einlegen: { fn: sceneAutoScan, dur: 7, still: 2.1, crop: [250, 155, 660, 660], alt: tr("Ein Blatt wird in den Scanner gelegt, der Scan startet von selbst.") },
+    vorschlaege: { fn: sceneSuggestions, dur: 10.5, still: 3.0, crop: [442, 0, 750, 750], alt: tr("Scanless schlägt zu einer gescannten Stromrechnung Titel, Korrespondent, Dokumenttyp und Tags vor. Ein Klick übernimmt den Titel, ein weiterer alle übrigen Vorschläge.") },
+    archiv: { fn: sceneArchive, dur: 13, still: 11.8, crop: [250, 0, 950, 750], alt: tr("Ein Mietvertrag wird im Paperless-Archiv gesucht und geöffnet, eine Seite dazugescannt und das Ergebnis als neue Version gesendet. Das Original bleibt als Version 1 erhalten.") },
   };
 
   function mount(root, name, opt = {}) {

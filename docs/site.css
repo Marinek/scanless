@@ -1,5 +1,8 @@
 @font-face { font-family: "Bricolage"; src: url(fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+/* Nur für Polnisch, der Browser lädt die Dateien erst bei Bedarf. */
+@font-face { font-family: "Bricolage"; src: url(fonts/bricolage-grotesque-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+100-17F; }
+@font-face { font-family: Inter; src: url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+100-17F; }
 :root { --nacht: #08302c; --tann: #1a6b60; --papier: #fbf8ef; --strahl: #d6ff3f; --minze: #8fd6c2; --tinte: #0b2b27; --leise: #47605b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -17,6 +20,7 @@ kbd { display: inline-block; font: 600 .82em/1 Inter, system-ui, sans-serif; pad
 .brand { display: flex; align-items: center; gap: 8px; font: 750 24px/1 Bricolage, sans-serif; letter-spacing: -.02em; text-decoration: none; }
 nav { display: flex; gap: 6px 26px; font-size: 16px; font-weight: 500; }
 nav a { white-space: nowrap; text-decoration: none; padding: 8px 0; } nav a:hover { text-decoration: underline; }
+.langs { display: flex; gap: 14px; font-size: 15px; } .langs a, .langs b { padding: 8px 0; } .langs a { color: var(--leise); } .langs b { font-weight: 650; }
 
 /* Der Scanstrahl teilt den Einstieg: oben Papier, darunter digital. */
 .hero { background: linear-gradient(var(--papier) var(--cut, 560px), var(--nacht) var(--cut, 560px)); padding-bottom: 96px; }
