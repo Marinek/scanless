@@ -1,8 +1,9 @@
 # Scanless
 
-Scannt am Mac direkt nach Paperless-ngx. Beim Scannen legst du fest, was zusammengehört.
+Aus Stapel wird System: Scanless macht am Mac aus losem Papier geordnete Dokumente in Paperless-ngx.
+Du trennst schon beim Scannen, stempelst per Klick, und eine lokale KI schlägt Titel, Korrespondent und Tags vor.
 
-[![Scanless: Titel, Korrespondent und Tags vergeben, dann an Paperless senden](docs/assets/poster.jpg)](https://marinek.github.io/scanless/)
+[![Scanless: Eine lokale KI schlägt Titel, Korrespondent, Dokumenttyp und Tags vor](docs/assets/poster.jpg)](https://marinek.github.io/scanless/)
 
 **[Website mit Film](https://marinek.github.io/scanless/)** · **[Aktuelle Version laden](https://marinek.github.io/scanless/download/Scanless.zip)** (macOS 26, Apple Silicon)
 

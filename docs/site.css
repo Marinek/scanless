@@ -16,7 +16,7 @@ kbd { display: inline-block; font: 600 .82em/1 Inter, system-ui, sans-serif; pad
 .top { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 0; }
 .brand { display: flex; align-items: center; gap: 8px; font: 750 24px/1 Bricolage, sans-serif; letter-spacing: -.02em; text-decoration: none; }
 nav { display: flex; gap: 6px 26px; font-size: 16px; font-weight: 500; }
-nav a { text-decoration: none; padding: 8px 0; } nav a:hover { text-decoration: underline; }
+nav a { white-space: nowrap; text-decoration: none; padding: 8px 0; } nav a:hover { text-decoration: underline; }
 
 /* Der Scanstrahl teilt den Einstieg: oben Papier, darunter digital. */
 .hero { background: linear-gradient(var(--papier) var(--cut, 560px), var(--nacht) var(--cut, 560px)); padding-bottom: 96px; }
@@ -66,7 +66,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 
 @media (max-width: 820px) {
   body { font-size: 17px; }
-  .top { flex-wrap: wrap; gap: 6px 20px; } nav { gap: 2px 20px; }
+  .top { flex-wrap: wrap; gap: 6px 20px; } nav { flex-wrap: wrap; gap: 2px 20px; }
   .lead { grid-template-columns: 1fr; padding: 20px 0 44px; }
   .beamline { margin-top: 90px; } .hero-scene { margin-top: -100px; aspect-ratio: 860 / 810; overflow: hidden; border-radius: 14px; }
   .hero { padding-bottom: 64px; } .film { padding-bottom: 80px; } .features, .install { padding: 80px 0; } .keys-sec { padding: 72px 0; }
