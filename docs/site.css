@@ -68,7 +68,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   body { font-size: 17px; }
   .top { flex-wrap: wrap; gap: 6px 20px; } nav { flex-wrap: wrap; gap: 2px 20px; }
   .lead { grid-template-columns: 1fr; padding: 20px 0 44px; }
-  .beamline { margin-top: 90px; } .hero-scene { margin-top: -100px; aspect-ratio: 860 / 810; overflow: hidden; border-radius: 14px; }
+  .beamline { margin-top: 90px; } .hero-scene { margin-top: -100px; aspect-ratio: 950 / 810; overflow: hidden; border-radius: 14px; }
   .hero { padding-bottom: 64px; } .film { padding-bottom: 80px; } .features, .install { padding: 80px 0; } .keys-sec { padding: 72px 0; }
   .archive { padding: 80px 0; } .archive .intro, .archive .facts { grid-template-columns: minmax(0, 1fr); } .archive .scene { margin-top: 36px; aspect-ratio: 950 / 750; border-radius: 14px; }
   .local { padding: 80px 0; } .local .wrap { grid-template-columns: minmax(0, 1fr); } .local .scene { border-radius: 14px; }

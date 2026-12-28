@@ -142,11 +142,11 @@
       const n = s.strip.length;
       this.html(".sl-ctl .cnt", `Seite ${s.cur + 1} von ${n}`);
       this.$('[data-b="cut"]').style.display = s.cur > 0 ? "" : "none";
-      this.html(".sl-strip", s.strip.map((k, i) => `<div class="tn${i === s.cur ? " sel" : ""}">${paper(k)}<u>${i + 1}</u></div>`).join(""));
+      this.html(".sl-strip", s.strip.map((k, i) => `<div class="tn${i === s.cur ? " sel" : ""}">${paper(k)}<u>${i + 1}</u></div>`).join("") + (s.mark != null ? `<s class="ins" style="left:${7 + s.mark * 71}px"></s>` : ""));
       this.el.querySelectorAll(".tn").forEach((e, i) => {
         const a = i === n - 1 && scanning ? out(clamp(s.scan * 2)) : 1;
         e.style.width = 62 * a + "px";
-        e.style.opacity = a;
+        e.style.opacity = s.lift === i ? 0.35 : a;
         e.style.marginLeft = s.gap && i === s.gap.at ? 34 * s.gap.p + "px" : "";
       });
       this.html(".sl-insp .card", s.insp || "");
@@ -168,7 +168,7 @@
       const caret = this.$(".sl-arch .caret") || this.$(".card .caret");
       if (caret) caret.style.opacity = s.t % 1 < 0.55 ? 1 : 0;
       const fl = this.$(".sl-float");
-      this.html(".sl-float", s.drag ? STAMP[s.drag.k] : "");
+      this.html(".sl-float", !s.drag ? "" : s.drag.page ? `<div class="lift">${paper(s.drag.page)}</div>` : STAMP[s.drag.k]);
       if (s.drag) fl.style.transform = `translate(${s.drag.x}px,${s.drag.y}px) translate(-50%,-50%) scale(1.06)`;
       this.$(".sl-hints").style.display = s.foot ? "none" : "";
       this.html(".sl-under", s.foot || "");
@@ -386,7 +386,45 @@
     };
   }
 
+  // ---- Szene 8: der ganze Weg, Einstieg der Website ----------------------------
+  // Scannen, Seiten anordnen, Metadaten übernehmen und in Paperless ablegen.
+  function sceneOverview(t) {
+    const scans = [[0.5, "m3"], [2.0, "m2"]]; // Seite 3 kommt vor Seite 2 aus dem Einzug
+    const grab = 4.4, drop = 5.6, readyAt = 6.3, allAt = 7.9, sentAt = 9.7, doneAt = 10.8;
+    let strip = ["m1"], scan = null, press = 0;
+    for (const [at, k] of scans) {
+      press = Math.max(press, pulse(t, at));
+      if (t < at + 0.2) continue;
+      strip.push(k);
+      if (t < at + 1.25) scan = ease(seg(t, at + 0.2, at + 1.25));
+    }
+    const dragging = t >= grab && t < drop, sorted = t >= drop;
+    if (sorted) strip = ["m1", "m2", "m3"];
+    const cur = sorted ? 1 : strip.length - 1;
+    const p = ease(seg(t, grab + 0.1, drop - 0.15));
+    const all = t >= allAt, sent = t >= sentAt, done = t >= doneAt;
+    const f = all ? { title: "Mietvertrag", corr: "Hausverwaltung Beispiel", type: "Vertrag", tags: ["Wohnung"] } : { tags: [] };
+    const tips = t >= readyAt && !all ? { title: ["Mietvertrag"], corr: ["Hausverwaltung Beispiel"], type: ["Vertrag"], tag: ["Wohnung"] } : null;
+    const name = f.title || "Dokument 2";
+    const step = t < 3.6 ? 0 : t < 6.1 ? 1 : 2;
+    const c = mouse(t, [[0, 700, 690], [3.4, 700, 690], [4.2, 651, 611], [grab, 651, 611], [drop, 548, 611], [5.9, 548, 611], [7.6, 1050, 128], [8.4, 1050, 128], [9.4, 1010, 440], [10.2, 1010, 440], [11.6, 900, 660]], [allAt - 0.1, sentAt - 0.1]);
+    if (dragging) { c.down = 1; c.x = lerp(651, 548, p); c.y = 611 - 58 * clamp(Math.sin(p * Math.PI) * 1.6); }
+    return {
+      t, scan, sel: 1, strip, cur, page: strip[cur], cursor: { ...c, a: seg(t, 3.2, 3.6) },
+      press: { scan: press, all: pulse(t, allAt - 0.1), send: pulse(t, sentAt - 0.1) },
+      docs: [
+        { k: 0, art: "r1", n: 2, title: "Stromrechnung", sub: "2 Seiten · Stadtwerke", icon: "done" },
+        { k: 1, art: "m1", n: strip.length, title: name, sub: strip.length === 1 ? "1 Seite" : strip.length + " Seiten", icon: done ? "done" : sent ? "spin" : "open" },
+      ],
+      lift: dragging ? 2 : null, mark: dragging && p > 0.45 ? 1 : null,
+      drag: dragging ? { page: "m2", x: lerp(651, 548, p), y: 611 - 58 * clamp(Math.sin(p * Math.PI) * 1.6) } : null,
+      insp: inspector({ title: name, badge: done ? "done" : sent ? "send" : "open", f, tips, off: sent, ai: t < 3.3 || all ? null : tips ? "ready" : "busy" }),
+      foot: `<div class="steps">${["Scannen", "Seiten anordnen", "Metadaten erfassen und ablegen"].map((x, i) => `<span class="${i === step ? "on" : ""}">${x}</span>`).join("")}</div>`,
+    };
+  }
+
   const SCENES = {
+    ueberblick: { fn: sceneOverview, dur: 13, still: 5.2, crop: [250, 0, 950, 810], alt: "Drei Seiten eines Mietvertrags werden gescannt und per Ziehen in die richtige Reihenfolge gebracht. Titel, Korrespondent, Dokumenttyp und Tag werden aus den Vorschlägen übernommen, danach landet das Dokument in Paperless." },
     trennen: { fn: sceneSplitWhileScanning, dur: 10, still: 5.4, crop: [0, 0, 860, 810], alt: "Leertaste scannt die nächste Seite ins selbe Dokument, die Taste N beginnt ein neues." },
     schere: { fn: sceneScissors, dur: 8.6, still: 2.4, crop: [255, 55, 650, 650], alt: "Ein Klick auf die Schere trennt ein Dokument ab der gewählten Seite, ein weiterer Klick fügt es wieder zusammen." },
     stempel: { fn: sceneStamps, dur: 8, still: 6.8, crop: [442, 0, 750, 750], alt: "Ein Eingangsstempel wird auf die Rechnung gezogen, ASN-Etikett und Bezahlt-Stempel folgen per Klick." },

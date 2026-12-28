@@ -80,3 +80,8 @@
 /* Vorschläge der lokalen KI: gestrichelt, bis sie jemand anklickt. */
 .card .ai { display: flex; align-items: center; gap: 7px; height: 32px; font-size: 13.5px; font-weight: 500; color: #666c70; } .card .ai span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: 16px; background: #e6eaec; color: #1d1d1f; white-space: nowrap; }
 .card .tips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .card .tips i { display: flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px dashed #7fb5f8; border-radius: 12px; background: #e8f1fe; color: #0a5fcc; font-size: 13px; font-weight: 500; font-style: normal; white-space: nowrap; }
+/* Einstieg: Seite im Zug, Ziellücke und die drei Schritte unter dem Fenster. */
+.sl-strip .ins { position: absolute; top: 9px; width: 4px; height: 78px; border-radius: 2px; background: #3b95ff; }
+.sl-float .lift { width: 58px; height: 82px; } .sl-float .lift svg { width: 100%; height: 100%; }
+.sl-stage .steps { position: absolute; bottom: 22px; left: 0; transform: translateX(-50%); display: flex; gap: 6px; padding: 7px; border-radius: 34px; background: #fbf8ef; box-shadow: 0 14px 34px rgba(0,0,0,.4); }
+.sl-stage .steps span { padding: 13px 17px; border-radius: 27px; color: #47605b; font: 650 17px/1.2 Inter, -apple-system, sans-serif; white-space: nowrap; } .sl-stage .steps .on { background: #d6ff3f; color: #0b2b27; }
