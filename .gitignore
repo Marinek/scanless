@@ -5,3 +5,4 @@ ScanStapel.app/
 *.zip
 .DS_Store
 !docs/download/Scanless.zip
+film/out/

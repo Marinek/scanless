@@ -1,0 +1,40 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><link rel="stylesheet" href="../docs/scenes.css"><style>
+@font-face{font-family:Bricolage;src:url(../docs/fonts/bricolage-grotesque-latin-wght-normal.woff2);font-weight:200 800}
+@font-face{font-family:Inter;src:url(../docs/fonts/inter-latin-wght-normal.woff2);font-weight:100 900}
+*{box-sizing:border-box}body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fbf8ef;font-family:Inter,sans-serif}
+.sc{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#0f6258,#08302c)}
+.sc.pap{background:#fbf8ef;color:#0b2b27}
+.cap{position:absolute;left:90px;top:0;bottom:0;width:440px;display:flex;flex-direction:column;justify-content:center;color:#fbf8ef}
+h1,h2{font-family:Bricolage;margin:0;letter-spacing:-.035em}
+.cap h2{font-size:67px;line-height:1.05;font-weight:750;text-wrap:balance}.cap p{margin:26px 0 0;font-size:30px;line-height:1.45;color:#b5e6d8}
+.st0{position:absolute;left:568px;top:120px;width:0;height:0}.st0>div{transform:scale(1.093)}
+.sl-hints,.sl-under .keys{display:none!important}
+#beam{position:absolute;left:0;right:0;height:12px;background:#d6ff3f;box-shadow:0 0 90px 24px rgba(214,255,63,.55);opacity:0}
+.sheet{position:absolute;left:0;top:0;width:190px;height:269px;filter:drop-shadow(0 8px 16px rgba(11,43,39,.28))}.sheet svg{width:100%;height:100%;display:block}
+.big{position:absolute}.big h1{font-size:124px;line-height:.98;font-weight:800}.big p{font-size:42px;margin:34px 0 0;color:#1a6b60;font-weight:500}
+.lab{position:absolute;font-size:24px;font-weight:600;color:#1a6b60;white-space:nowrap;transform:translateX(-50%)}
+</style><body><script src="../docs/scenes.js"></script><script src="out/plan.js"></script><script>
+const S=ScanlessScenes,{ease,out,seg,clamp,lerp,paper}=S,P=PLAN.scenes;
+const CAP={trennen:["Ordnung ab dem ersten Blatt","Jede Seite landet gleich im richtigen Dokument."],schere:["Falsch sortiert? Schnell gelöst.","Mit der Schere trennen oder wieder zusammenfügen."],ki:["Die lokale KI liest mit","Titel, Korrespondent, Typ und Tags. Nur auf deinem Mac."],stempel:["Stempel direkt aufs Blatt","Eingang, Bezahlt, eigener Text oder ASN-Etikett mit QR-Code."],senden:["Alles auf einmal senden","Der grüne Haken zeigt: angekommen in Paperless."],archiv:["Seite vergessen? Einfach ergänzen.","Als neue Version. Das Original bleibt erhalten."]};
+const PLAY={trennen:["trennen",.2,9.6],schere:["schere",.6,8.5],ki:["vorschlaege",.4,8.6],stempel:["stempel",.2,7.8],senden:["senden",5.5,9.6],archiv:["archiv",.3,12.4]};
+// Lose Blätter -> drei Dokumente
+const PILE=[["r1",110,130,-17,0,0],["m2",330,60,12,1,1],["b1",60,470,9,2,0],["m1",420,420,-8,1,0],["r2",250,610,21,0,1],["m3",230,300,31,1,2]];
+const els=P.map((p,i)=>{const e=document.createElement('div');e.className='sc';e.style.zIndex=i;document.body.append(e);
+ if(p.k==='intro'){e.classList.add('pap');e.innerHTML=PILE.map(x=>`<div class="sheet">${paper(x[0])}</div>`).join('')+['Stromrechnung','Mietvertrag','Beitragsanpassung'].map((l,j)=>`<div class="lab" style="left:${185+j*250}px;top:735px">${l}</div>`).join('')+'<div class="big" style="left:900px;top:350px"><h1>Aus Stapel<br>wird System.</h1><p>Mit Scanless zu Paperless-ngx.</p></div>'}
+ else if(p.k==='outro'){e.classList.add('pap');e.innerHTML='<img src="../docs/assets/icon.svg" style="position:absolute;left:250px;top:330px;width:420px;height:420px"><div class="big" style="left:780px;top:310px"><h1>Scanless</h1><p style="font-size:60px;color:#0b2b27;font-weight:700;font-family:Bricolage;letter-spacing:-.02em;margin-top:26px">Aus Stapel wird System.</p><p style="font-size:34px;margin-top:30px">Für Mac und Paperless-ngx<br><b>marinek.github.io/scanless</b></p></div>'}
+ else{const c=CAP[p.k];e.innerHTML=`<div class="cap"><h2>${c[0]}</h2><p>${c[1]}</p></div><div class="st0"><div></div></div>`;const h=e.querySelector('.st0>div');const inner=document.createElement('div');h.append(inner);p.scene=S.mount(inner,PLAY[p.k][0])}
+ return e});
+const beam=document.createElement('div');beam.id='beam';beam.style.zIndex=99;document.body.append(beam);
+const TR=.75;
+window.seek=t=>{beam.style.opacity=0;
+ P.forEach((p,i)=>{const e=els[i],on=t>=p.start-(i?TR/2:0)&&(t<p.end+TR/2);e.style.visibility=on?'':'hidden';if(!on)return;
+  const w=i?ease(seg(t,p.start-TR/2,p.start+TR/2)):1;e.style.clipPath=w<1?`inset(0 0 ${(1-w)*100}% 0)`:'none';
+  if(w<1){beam.style.opacity=Math.min(1,Math.sin(w*Math.PI)*5);beam.style.top=w*1080-6+'px'}
+  const l=t-p.start;
+  if(p.k==='intro'){const s=[...e.querySelectorAll('.sheet')];s.forEach((el,j)=>{const x=PILE[j],a=out(seg(l,.05+j*.07,.5+j*.07)),q=ease(seg(l,1.0+j*.09,2.1+j*.09)),tx=90+x[4]*250+x[5]*13,ty=405+x[5]*13;el.style.zIndex=q>.5?5-x[5]:j;el.style.opacity=a;el.style.transform=`translate(${lerp(x[1],tx,q)}px,${lerp(x[2]+60,ty,q)+(1-a)*-60}px) rotate(${lerp(x[3],0,q)}deg)`});
+   e.querySelectorAll('.lab').forEach((el,j)=>el.style.opacity=seg(l,2.5+j*.15,2.9+j*.15));
+   const h=e.querySelector('h1'),a=out(seg(l,.9,1.5));h.style.opacity=a;h.style.transform=`translateY(${(1-a)*30}px)`;e.querySelector('p').style.opacity=seg(l,3.0,3.5)}
+  else if(p.k!=='outro'){const [n,a,b]=PLAY[p.k],d=p.end-p.start;p.scene.seek(lerp(a,b,seg(l,.1,d-.5)));}
+ })};
+seek(0);document.fonts.ready.then(()=>window.READY=1);
+</script></html>

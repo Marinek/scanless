@@ -119,6 +119,9 @@ Einmalig nötig: im Repo unter Settings › Pages als Quelle „GitHub Actions�
 
 Sprecherin: computergenerierte Stimme, [Supertonic 3](https://github.com/supertone-inc/supertonic) von Supertone (OpenRAIL-M). Musik: eigens für den Film erzeugt.
 
+Die Quellen liegen in `film`: Sprechertext in `lines.json`, Bildtexte und Ablauf in `film.html`, die Szenen kommen aus `docs/scenes.js`.
+`film/build.sh` baut nach `film/out`, mit `--install` landet das Ergebnis in `docs/assets`. Nötig sind Google Chrome, Node 22 und Python 3.
+
 ## Lizenz
 
 Scanless steht unter der [MIT-Lizenz](LICENSE): kostenlos nutzen, ändern und weitergeben, auch kommerziell, solange der Lizenzhinweis erhalten bleibt.
