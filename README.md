@@ -136,10 +136,11 @@ Einmalig nötig: im Repo unter Settings › Pages als Quelle „GitHub Actions�
 
 ## Film
 
-Sprecherin: computergenerierte Stimme, [Supertonic 3](https://github.com/supertone-inc/supertonic) von Supertone (OpenRAIL-M). Musik: eigens für den Film erzeugt.
+Sprecherin: computergenerierte Stimme, [VoxCPM2](https://github.com/OpenBMB/VoxCPM) von OpenBMB (Apache 2.0). Musik: eigens für den Film erzeugt.
 
 Die Quellen liegen in `film`: Sprechertext in `lines.json`, Bildtexte und Ablauf in `film.html`, die Szenen kommen aus `docs/scenes.js`.
-`film/build.sh` baut nach `film/out`, mit `--install` landet das Ergebnis in `docs/assets`. Nötig sind Google Chrome, Node 22 und Python 3.
+Die Stimme gibt `stimme.flac` vor. Wie einzelne Wörter gesprochen werden und welche Aufnahme genommen wird, steht in `voice.py`.
+`film/build.sh` baut nach `film/out`, mit `--install` landet das Ergebnis in `docs/assets`. Nötig sind ein Mac mit Apple Silicon, Google Chrome, Node 22 und Python 3.11; der erste Lauf lädt das Sprachmodell (4,6 GB) nach `film/modelle`.
 
 ## Lizenz
 

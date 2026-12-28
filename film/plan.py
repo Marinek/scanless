@@ -15,14 +15,21 @@ open("out/plan.json", "w").write(plan)
 open("out/plan.js", "w").write("window.PLAN=" + plan)
 
 stamp = lambda s: "%02d:%06.3f" % (s // 60, s % 60)
-vtt = "WEBVTT\n"
+cues = []
 for s in scenes:
     parts = re.split(r"(?<=[.])\s+", s["text"])
     at, per = s["vo"], (s["voEnd"] - s["vo"]) / sum(map(len, parts))
     for p in parts:
-        vtt += f"\n{stamp(at)} --> {stamp(at + per * len(p) - .03)}\n{p}\n"
+        cues.append((at, at + per * len(p) - .03, p))
         at += per * len(p)
-open("out/scanless.de.vtt", "w").write(vtt)
+# Englisch und Polnisch laufen zum selben deutschen Ton: Text bleibt, nur die Zeiten ziehen nach.
+for lang in ("de", "en", "pl"):
+    texts = [c[2] for c in cues]
+    if lang != "de":
+        texts = [c.split("\n", 1)[1] for c in open(f"../docs/assets/scanless.{lang}.vtt").read().strip().split("\n\n")[1:]]
+        assert len(texts) == len(cues), f"scanless.{lang}.vtt: {len(texts)} Untertitel statt {len(cues)}"
+    open(f"out/scanless.{lang}.vtt", "w").write(
+        "WEBVTT\n" + "".join(f"\n{stamp(a)} --> {stamp(b)}\n{x}\n" for (a, b, _), x in zip(cues, texts)))
 # Vorschaubild: der Moment, in dem die KI-Vorschläge erscheinen.
 ki = next(s for s in scenes if s["k"] == "ki")
 open("out/poster.txt", "w").write("%05d" % round((ki["start"] + .1 + (3.5 - .4) / 8.2 * (ki["end"] - ki["start"] - .6)) * FPS))
