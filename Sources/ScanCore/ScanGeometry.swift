@@ -6,9 +6,9 @@ public enum ScanSource: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .auto: return "Automatisch"
-        case .feeder: return "Einzug"
-        case .flatbed: return "Glasplatte"
+        case .auto: return String(localized: "Automatisch")
+        case .feeder: return String(localized: "Einzug")
+        case .flatbed: return String(localized: "Glasplatte")
         }
     }
 }

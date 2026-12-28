@@ -8,11 +8,11 @@ struct UndoCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .undoRedo) {
-            Button(model.undoName.map { "„\($0)“ widerrufen" } ?? "Widerrufen") {
+            Button(model.undoName.map { String(localized: "„\($0)“ widerrufen") } ?? String(localized: "Widerrufen")) {
                 perform(text: { $0.undo() }, batch: { $0.undo() })
             }
             .keyboardShortcut("z", modifiers: .command)
-            Button(model.redoName.map { "„\($0)“ wiederholen" } ?? "Wiederholen") {
+            Button(model.redoName.map { String(localized: "„\($0)“ wiederholen") } ?? String(localized: "Wiederholen")) {
                 perform(text: { $0.redo() }, batch: { $0.redo() })
             }
             .keyboardShortcut("z", modifiers: [.command, .shift])

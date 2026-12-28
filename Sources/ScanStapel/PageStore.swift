@@ -57,7 +57,7 @@ struct PageStore {
     /// solcher PDFs sagt nichts über das Papier aus, deshalb passen die Seiten
     /// wie Fotos auf A4. Läuft synchron; aus einem Hintergrund-Task aufrufen.
     func importCapture(_ data: Data) throws -> [ScanPage] {
-        let name = "Aufnahme"
+        let name = String(localized: "Aufnahme")
         guard data.prefix(1024).range(of: Data("%PDF".utf8)) != nil else {
             guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { throw ImportError.unsupported(name) }
             return [try importImage(source, name: name)]
@@ -224,10 +224,10 @@ struct PageStore {
 
         var errorDescription: String? {
             switch self {
-            case .unsupported(let name): return "„\(name)“ ist weder PDF noch Bild."
-            case .protected(let name): return "„\(name)“ ist geschützt und lässt sich nicht bearbeiten."
-            case .empty(let name): return "„\(name)“ enthält keine Seiten."
-            case .cannotRender: return "Die Seite konnte nicht übernommen werden."
+            case .unsupported(let name): return String(localized: "„\(name)“ ist weder PDF noch Bild.")
+            case .protected(let name): return String(localized: "„\(name)“ ist geschützt und lässt sich nicht bearbeiten.")
+            case .empty(let name): return String(localized: "„\(name)“ enthält keine Seiten.")
+            case .cannotRender: return String(localized: "Die Seite konnte nicht übernommen werden.")
             }
         }
     }
@@ -235,7 +235,7 @@ struct PageStore {
     struct UnreadableBatch: LocalizedError {
         let backup: URL
         var errorDescription: String? {
-            "Er liegt jetzt als „\(backup.lastPathComponent)“ im Ordner \((backup.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath), die Seitenbilder sind dort noch vorhanden. Scanless beginnt einen neuen Stapel."
+            String(localized: "Er liegt jetzt als „\(backup.lastPathComponent)“ im Ordner \((backup.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath), die Seitenbilder sind dort noch vorhanden. Scanless beginnt einen neuen Stapel.")
         }
     }
 
@@ -289,8 +289,8 @@ enum PDFBuilderError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unreadablePage(let number): return "Seite \(number) lässt sich nicht lesen."
-        case .cannotCreate: return "Das PDF konnte nicht erzeugt werden."
+        case .unreadablePage(let number): return String(localized: "Seite \(number) lässt sich nicht lesen.")
+        case .cannotCreate: return String(localized: "Das PDF konnte nicht erzeugt werden.")
         }
     }
 }

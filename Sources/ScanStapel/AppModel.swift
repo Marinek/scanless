@@ -124,7 +124,7 @@ final class AppModel: ObservableObject {
             batch = try store.load()
             store.emptyTrash(keeping: batch.allFileNames)
         } catch {
-            errorMessage = "Der gespeicherte Stapel lässt sich nicht laden: \(error.localizedDescription)"
+            errorMessage = String(localized: "Der gespeicherte Stapel lässt sich nicht laden: \(error.localizedDescription)")
         }
         storeScanSettings()
         scanner.onPages = { [weak self] result in self?.receive(result) }
@@ -132,8 +132,8 @@ final class AppModel: ObservableObject {
         scanner.start()
         updater.busyReason = { [weak self] in
             guard let self else { return nil }
-            if scanner.isBusy { return "Es wird gerade gescannt. Bitte danach noch einmal versuchen." }
-            if isUploading || isCreating { return "Es wird gerade an Paperless gesendet. Bitte danach noch einmal versuchen." }
+            if scanner.isBusy { return String(localized: "Es wird gerade gescannt. Bitte danach noch einmal versuchen.") }
+            if isUploading || isCreating { return String(localized: "Es wird gerade an Paperless gesendet. Bitte danach noch einmal versuchen.") }
             return nil
         }
         Task { await updater.checkAtLaunch() }
@@ -179,7 +179,7 @@ final class AppModel: ObservableObject {
             do {
                 pages.append(try store.importScan(file, dpi: result.dpi))
             } catch {
-                errorMessage = "Eine Seite konnte nicht übernommen werden: \(error.localizedDescription)"
+                errorMessage = String(localized: "Eine Seite konnte nicht übernommen werden: \(error.localizedDescription)")
             }
         }
         pageToReveal = pages.last?.id
@@ -221,7 +221,7 @@ final class AppModel: ObservableObject {
             }
         }
         if !problems.isEmpty {
-            errorMessage = "Nicht alles ließ sich importieren:\n" + problems.joined(separator: "\n")
+            errorMessage = String(localized: "Nicht alles ließ sich importieren:") + "\n" + problems.joined(separator: "\n")
         }
         return added
     }
@@ -235,7 +235,7 @@ final class AppModel: ObservableObject {
                 let pages = try await Task.detached(priority: .userInitiated) { try store.importCapture(data) }.value
                 change { $0.append(pages) }
             } catch {
-                errorMessage = "Die Aufnahme vom iPhone konnte nicht übernommen werden: \(error.localizedDescription)"
+                errorMessage = String(localized: "Die Aufnahme vom iPhone konnte nicht übernommen werden: \(error.localizedDescription)")
             }
         }
     }
@@ -250,7 +250,7 @@ final class AppModel: ObservableObject {
     /// In Paperless ändert sich dadurch nichts.
     func openForEditing(_ id: Int) async throws {
         guard let store else { return }
-        guard !scanner.isBusy else { throw UserError("Es wird gerade gescannt. Bitte danach noch einmal versuchen.") }
+        guard !scanner.isBusy else { throw UserError(String(localized: "Es wird gerade gescannt. Bitte danach noch einmal versuchen.")) }
         // Schon in Arbeit: die vorhandene Kopie zeigen, statt eine zweite anzulegen.
         if let copy = batch.documents.first(where: { $0.origin?.documentID == id && $0.state.isEditable }) {
             change { $0.reopen(copy.id) }
@@ -317,7 +317,7 @@ final class AppModel: ObservableObject {
             store.saveTrash(kept.subtracting(next.allFileNames))
             store.delete(before.subtracting(next.allFileNames).subtracting(kept))
         } catch {
-            errorMessage = "Der Stapel konnte nicht gespeichert werden: \(error.localizedDescription)"
+            errorMessage = String(localized: "Der Stapel konnte nicht gespeichert werden: \(error.localizedDescription)")
         }
     }
 
@@ -370,7 +370,7 @@ final class AppModel: ObservableObject {
         if template.style.kind == .asn {
             if let origin = document.origin {
                 guard let number = origin.archiveSerialNumber else {
-                    errorMessage = "Dieses Dokument hat in Paperless keine Archivnummer. Sie lässt sich nur dort vergeben."
+                    errorMessage = String(localized: "Dieses Dokument hat in Paperless keine Archivnummer. Sie lässt sich nur dort vergeben.")
                     return
                 }
                 asn = number
@@ -397,7 +397,7 @@ final class AppModel: ObservableObject {
                                            pageWidth: size.width, pageHeight: size.height)
         }
         let placed = template.place(x: center.x, y: center.y, asn: asn, documentType: typeName)
-        change(undo: "Stempel setzen") { $0.editPage(pageID) { $0.stamps.append(placed) } }
+        change(undo: String(localized: "Stempel setzen")) { $0.editPage(pageID) { $0.stamps.append(placed) } }
     }
 
     /// Entfernt einen Stempel. War es die zuletzt vergebene Archivnummer, wird sie wieder frei.
@@ -409,7 +409,7 @@ final class AppModel: ObservableObject {
         // Die Nummer eines vorhandenen Dokuments wird nie wieder frei.
         let isCopy = batch.documents.first { $0.pages.contains { $0.id == pageID } }?.origin != nil
         let asn = isCopy ? nil : batch.page(pageID)?.stamps.first { $0.id == stampID }?.asn
-        change(undo: "Stempel entfernen") { $0.editPage(pageID) { $0.stamps.removeAll { $0.id == stampID } } }
+        change(undo: String(localized: "Stempel entfernen")) { $0.editPage(pageID) { $0.stamps.removeAll { $0.id == stampID } } }
         if let asn, asn == nextASN - 1, !batch.usedASNs.contains(asn) { nextASN = asn }
     }
 
@@ -506,7 +506,7 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.set(server, forKey: "server")
         guard TokenStore.save(token) else {
             isConnected = false
-            connectionMessage = "Der Token konnte nicht gespeichert werden."
+            connectionMessage = String(localized: "Der Token konnte nicht gespeichert werden.")
             return
         }
         await connect()
@@ -521,12 +521,12 @@ final class AppModel: ObservableObject {
         guard !token.isEmpty else {
             attempt += 1
             isConnecting = false
-            connectionMessage = "Bitte Server und API-Token eintragen."
+            connectionMessage = String(localized: "Bitte Server und API-Token eintragen.")
             connectionProblem = .setup
             return
         }
         tried = (server, token)
-        connectionMessage = "Verbinde …"
+        connectionMessage = String(localized: "Verbinde …")
         guard await tryToConnect() else { return }
         retries = Task { [weak self, retryDelays] in
             var round = 0
@@ -560,7 +560,7 @@ final class AppModel: ObservableObject {
             isConnecting = false
             isConnected = true
             connectionProblem = nil
-            connectionMessage = "Verbunden: \(lookups.correspondents.count) Korrespondenten, \(lookups.documentTypes.count) Dokumenttypen, \(lookups.storagePaths.count) Speicherpfade, \(lookups.tags.count) Tags"
+            connectionMessage = String(localized: "Verbunden: \(lookups.correspondents.count) Korrespondenten, \(lookups.documentTypes.count) Dokumenttypen, \(lookups.storagePaths.count) Speicherpfade, \(lookups.tags.count) Tags")
             // Archivnummern nicht doppelt vergeben; ältere Server kennen den Aufruf nicht.
             _ = await syncNextASN()
             return false
@@ -592,7 +592,7 @@ final class AppModel: ObservableObject {
                 }
             }
         } catch {
-            errorMessage = "„\(name)“ konnte nicht angelegt werden: \(error.localizedDescription)"
+            errorMessage = String(localized: "„\(name)“ konnte nicht angelegt werden: \(error.localizedDescription)")
         }
     }
 
@@ -608,7 +608,7 @@ final class AppModel: ObservableObject {
     func uploadAll(renumberConflicts: Bool = false) async {
         guard !isUploading, !isCreating, let store else { return }
         guard !token.isEmpty else {
-            errorMessage = "Bitte zuerst in den Einstellungen (⌘,) den Paperless-Token eintragen."
+            errorMessage = String(localized: "Bitte zuerst in den Einstellungen (⌘,) den Paperless-Token eintragen.")
             return
         }
         let client: PaperlessClient
@@ -645,7 +645,7 @@ final class AppModel: ObservableObject {
                 if let origin = document.origin {
                     taskID = try await client.uploadVersion(of: origin.documentID, pdf: pdf,
                                                             fileName: FileNaming.pdfName(title: title),
-                                                            label: "Bearbeitet mit Scanless")
+                                                            label: String(localized: "Bearbeitet mit Scanless"))
                 } else {
                     taskID = try await client.upload(UploadRequest(
                         pdf: pdf, fileName: FileNaming.pdfName(title: title), title: title, created: document.created,
@@ -672,7 +672,7 @@ final class AppModel: ObservableObject {
             let number = (batch.documents.firstIndex { $0.id == document.id } ?? 0) + 1
             let title = document.title.trimmingCharacters(in: .whitespacesAndNewlines)
             conflicts.append(ASNConflict(documentID: document.id, asn: asn,
-                                         name: title.isEmpty ? "Dokument \(number)" : title))
+                                         name: title.isEmpty ? String(localized: "Dokument \(number)") : title))
         }
         return conflicts
     }
@@ -717,7 +717,7 @@ final class AppModel: ObservableObject {
                 case .success(let note):
                     change { $0.setState(.done(note: note), for: id) }
                 case .notVisible:
-                    change { $0.setState(.done(note: "Hochgeladen. Der Token darf den Verarbeitungsstatus nicht lesen."), for: id) }
+                    change { $0.setState(.done(note: String(localized: "Hochgeladen. Der Token darf den Verarbeitungsstatus nicht lesen.")), for: id) }
                 case .failure(let message):
                     change { $0.setState(.failed(message: message), for: id) }
                 }

@@ -5,16 +5,45 @@ import Foundation
 public enum DocumentDate {
     private static let calendar = Calendar(identifier: .gregorian)
 
+    /// Schreibweise eines Datums. Deutsch und Polnisch schreiben 27.12.2026, Englisch je nach
+    /// Region 27/12/2026 oder 12/27/2026. Danach richtet sich auch, wie „3/4“ gelesen wird.
+    public enum Style: Sendable {
+        case dots, dayFirst, monthFirst
+
+        /// Aus Sprache der App und Region des Macs. Ohne App-Paket (Tests) immer mit Punkten.
+        public static let current = Style(language: Bundle.main.localizations.contains("de")
+            ? Bundle.main.preferredLocalizations.first : nil, region: .current)
+
+        init(language: String?, region: Locale) {
+            guard language == "en" else { self = .dots; return }
+            let order = DateFormatter.dateFormat(fromTemplate: "yMd", options: 0, locale: region) ?? ""
+            guard let day = order.firstIndex(of: "d"), let month = order.firstIndex(of: "M") else { self = .dayFirst; return }
+            self = month < day ? .monthFirst : .dayFirst
+        }
+
+        var pattern: String {
+            switch self {
+            case .dots: return "dd.MM.yyyy"
+            case .dayFirst: return "dd/MM/yyyy"
+            case .monthFirst: return "MM/dd/yyyy"
+            }
+        }
+    }
+
     /// Versteht „27.12.2026“, „27.12.26“, „27.12.“, „27122026“ und „2026-12-27“.
     /// Ohne Jahr ist der letzte solche Tag gemeint, nie einer in der Zukunft.
-    public static func parse(_ input: String, today: Date = Date()) -> String? {
+    public static func parse(_ input: String, today: Date = Date(), style: Style = .current) -> String? {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.allSatisfy({ $0.isASCII && ($0.isNumber || ".-/ ".contains($0)) }) else { return nil }
         var parts = text.split { !$0.isNumber }.map(String.init)
         if parts.count == 1, [6, 8].contains(text.count), text == parts[0] {
             parts = [String(text.prefix(2)), String(text.dropFirst(2).prefix(2)), String(text.dropFirst(4))]
         }
-        if parts.count == 3, parts[0].count == 4 { parts.reverse() } // 2026-12-27
+        if parts.count == 3, parts[0].count == 4 {
+            parts.reverse() // 2026-12-27
+        } else if style == .monthFirst, parts.count > 1, !text.contains(".") { // mit Punkten steht der Tag immer vorn
+            parts.swapAt(0, 1)
+        }
         guard (2...3).contains(parts.count), parts[0].count <= 2, parts[1].count <= 2,
               let day = Int(parts[0]), let month = Int(parts[1]) else { return nil }
 
@@ -36,9 +65,13 @@ public enum DocumentDate {
     }
 
     /// „2026-12-27“ (auch mit Uhrzeit dahinter) → „27.12.2026“
-    public static func display(_ iso: String?) -> String? {
+    public static func display(_ iso: String?, style: Style = .current) -> String? {
         guard let parts = iso?.prefix(10).split(separator: "-"), parts.count == 3 else { return nil }
-        return "\(parts[2]).\(parts[1]).\(parts[0])"
+        switch style {
+        case .dots: return "\(parts[2]).\(parts[1]).\(parts[0])"
+        case .dayFirst: return "\(parts[2])/\(parts[1])/\(parts[0])"
+        case .monthFirst: return "\(parts[1])/\(parts[2])/\(parts[0])"
+        }
     }
 
     /// Für den Kalender: mittags, damit die Zeitumstellung nichts verschiebt.

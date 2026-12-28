@@ -199,7 +199,7 @@ public struct Batch: Codable, Equatable, Sendable {
         var new = ScanDocument(pages: tail)
         if documents[at.doc].origin != nil {
             let head = documents[at.doc]
-            new.title = head.title.isEmpty ? "" : head.title + " (Teil 2)"
+            new.title = head.title.isEmpty ? "" : String(localized: "\(head.title) (Teil 2)")
             new.created = head.created
             new.correspondentID = head.correspondentID
             new.documentTypeID = head.documentTypeID
@@ -346,10 +346,10 @@ public struct Batch: Codable, Equatable, Sendable {
             documents[i].pages.removeAll { !fileExists($0.fileName) || $0.source.map { !fileExists($0.fileName) } == true }
             if hadPages && documents[i].pages.isEmpty { emptied.insert(documents[i].id) }
             if documents[i].origin != nil, documents[i].pages.count < pageCount {
-                documents[i].state = .failed(message: "Von dieser Arbeitskopie fehlen Seiten auf der Festplatte. Bitte verwerfen und in Paperless neu öffnen.")
+                documents[i].state = .failed(message: String(localized: "Von dieser Arbeitskopie fehlen Seiten auf der Festplatte. Bitte verwerfen und in Paperless neu öffnen."))
             }
             if documents[i].state == .uploading {
-                documents[i].state = .failed(message: "Der Upload wurde unterbrochen. Bitte erst in Paperless nachsehen, ob das Dokument schon da ist.")
+                documents[i].state = .failed(message: String(localized: "Der Upload wurde unterbrochen. Bitte erst in Paperless nachsehen, ob das Dokument schon da ist."))
             }
         }
         documents.removeAll { emptied.contains($0.id) }

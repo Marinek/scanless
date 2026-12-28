@@ -28,8 +28,8 @@ public enum StampKind: String, Codable, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .text: return "Textstempel"
-        case .asn: return "ASN-Etikett mit QR-Code"
+        case .text: return String(localized: "Textstempel")
+        case .asn: return String(localized: "ASN-Etikett mit QR-Code")
         }
     }
 }
@@ -40,10 +40,10 @@ public enum StampBorder: String, Codable, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .none: return "Kein Rahmen"
-        case .single: return "Einfach"
-        case .double: return "Doppelt"
-        case .rounded: return "Abgerundet"
+        case .none: return String(localized: "Kein Rahmen")
+        case .single: return String(localized: "Einfach")
+        case .double: return String(localized: "Doppelt")
+        case .rounded: return String(localized: "Abgerundet")
         }
     }
 }
@@ -55,13 +55,13 @@ public enum StampPosition: String, Codable, CaseIterable, Identifiable, Sendable
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .topLeft: return "Oben links"
-        case .topCenter: return "Oben Mitte"
-        case .topRight: return "Oben rechts"
-        case .center: return "Mitte"
-        case .bottomLeft: return "Unten links"
-        case .bottomCenter: return "Unten Mitte"
-        case .bottomRight: return "Unten rechts"
+        case .topLeft: return String(localized: "Oben links")
+        case .topCenter: return String(localized: "Oben Mitte")
+        case .topRight: return String(localized: "Oben rechts")
+        case .center: return String(localized: "Mitte")
+        case .bottomLeft: return String(localized: "Unten links")
+        case .bottomCenter: return String(localized: "Unten Mitte")
+        case .bottomRight: return String(localized: "Unten rechts")
         }
     }
 }
@@ -145,7 +145,7 @@ public struct StampTemplate: Codable, Identifiable, Equatable, Sendable {
     /// trägt immer das Tagesdatum, auch ohne Platzhalter im Untertitel.
     public var sourceText: String {
         guard style.kind == .asn else { return text }
-        let subtitle = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let subtitle = StampText.normalized(text).trimmingCharacters(in: .whitespacesAndNewlines)
         if subtitle.contains("{datum}") { return subtitle }
         return subtitle.isEmpty ? "{datum}" : subtitle + "\n{datum}"
     }
@@ -170,22 +170,22 @@ public struct StampTemplate: Codable, Identifiable, Equatable, Sendable {
     /// Vorbelegung beim ersten Start und für „Standard wiederherstellen“.
     public static var defaults: [StampTemplate] {
         [
-            StampTemplate(name: "Eingang", text: "EINGEGANGEN\n{datum}",
+            StampTemplate(name: String(localized: "Eingang"), text: String(localized: "EINGEGANGEN\n{datum}"),
                           style: StampStyle(color: .blue, border: .rounded, borderWidth: 1.5, fontSize: 13),
                           position: .topCenter),
-            StampTemplate(name: "Bezahlt", text: "BEZAHLT\n{datum}",
+            StampTemplate(name: String(localized: "Bezahlt"), text: String(localized: "BEZAHLT\n{datum}"),
                           style: StampStyle(color: .red, border: .double, borderWidth: 1.5, fontSize: 16, rotation: 8),
                           position: .bottomRight, margin: 25),
-            StampTemplate(name: "Erledigt", text: "ERLEDIGT\n{datum}",
+            StampTemplate(name: String(localized: "Erledigt"), text: String(localized: "ERLEDIGT\n{datum}"),
                           style: StampStyle(color: .green, border: .single, borderWidth: 2, fontSize: 14),
                           position: .bottomRight, margin: 25),
-            StampTemplate(name: "Gebucht", text: "GEBUCHT\n{datum}",
+            StampTemplate(name: String(localized: "Gebucht"), text: String(localized: "GEBUCHT\n{datum}"),
                           style: StampStyle(color: .purple, border: .single, borderWidth: 1.5, fontSize: 13),
                           position: .bottomLeft, margin: 25),
-            StampTemplate(name: "Kopie", text: "KOPIE",
+            StampTemplate(name: String(localized: "Kopie"), text: String(localized: "KOPIE"),
                           style: StampStyle(color: .red, border: .double, borderWidth: 2, fontSize: 22, rotation: 15),
                           position: .center),
-            StampTemplate(name: "ASN", text: "{dokumenttyp}",
+            StampTemplate(name: "ASN", text: String(localized: "{dokumenttyp}"),
                           style: StampStyle(kind: .asn, color: .black, border: .none, borderWidth: 1,
                                             fontSize: 11, bold: false, padding: 4),
                           position: .topRight, margin: 8),
@@ -238,23 +238,36 @@ public struct PlacedStamp: Codable, Identifiable, Equatable, Sendable {
 /// Platzhalter im Stempeltext.
 public enum StampText {
     public static let placeholders: [(token: String, meaning: String)] = [
-        ("{datum}", "heutiges Datum, z. B. 26.12.2026"),
-        ("{uhrzeit}", "Uhrzeit, z. B. 14:05"),
-        ("{jahr}", "Jahr"),
-        ("{dokumenttyp}", "gewählter Dokumenttyp"),
+        (String(localized: "{datum}"), String(localized: "heutiges Datum, z. B. \(DocumentDate.display("2026-12-26") ?? "")")),
+        (String(localized: "{uhrzeit}"), String(localized: "Uhrzeit, z. B. 14:05")),
+        (String(localized: "{jahr}"), String(localized: "Jahr")),
+        (String(localized: "{dokumenttyp}"), String(localized: "gewählter Dokumenttyp")),
     ]
 
+    /// Englische und polnische Schreibweisen gelten in jeder Sprache der App,
+    /// damit eine Vorlage den Sprachwechsel übersteht.
+    static let aliases = [
+        "{date}": "{datum}", "{data}": "{datum}",
+        "{time}": "{uhrzeit}", "{godzina}": "{uhrzeit}",
+        "{year}": "{jahr}", "{rok}": "{jahr}",
+        "{documenttype}": "{dokumenttyp}", "{typdokumentu}": "{dokumenttyp}",
+    ]
+
+    static func normalized(_ template: String) -> String {
+        aliases.reduce(template) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
+    }
+
     public static func resolve(_ template: String, date: Date, documentType: String? = nil,
-                               timeZone: TimeZone = .current) -> String {
+                               timeZone: TimeZone = .current, style: DocumentDate.Style = .current) -> String {
         func format(_ pattern: String) -> String {
             let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "de_DE")
+            formatter.locale = Locale(identifier: "en_US_POSIX")
             formatter.timeZone = timeZone
             formatter.dateFormat = pattern
             return formatter.string(from: date)
         }
-        var text = template
-        if text.contains("{datum}") { text = text.replacingOccurrences(of: "{datum}", with: format("dd.MM.yyyy")) }
+        var text = normalized(template)
+        if text.contains("{datum}") { text = text.replacingOccurrences(of: "{datum}", with: format(style.pattern)) }
         if text.contains("{uhrzeit}") { text = text.replacingOccurrences(of: "{uhrzeit}", with: format("HH:mm")) }
         if text.contains("{jahr}") { text = text.replacingOccurrences(of: "{jahr}", with: format("yyyy")) }
         if text.contains("{dokumenttyp}") {

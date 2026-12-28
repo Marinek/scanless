@@ -72,7 +72,7 @@ final class ArchiveModel: ObservableObject {
             guard !Task.isCancelled else { return }
             document = loaded
             pdf = PDFDocument(data: data) ?? Self.imageDocument(data)
-            if pdf == nil { loadError = "Dieses Dateiformat kann Scanless nicht anzeigen." }
+            if pdf == nil { loadError = String(localized: "Dieses Dateiformat kann Scanless nicht anzeigen.") }
         } catch {
             guard !Task.isCancelled else { return }
             loadError = error.localizedDescription
@@ -109,7 +109,7 @@ struct ArchiveView: View {
             reader
         }
         .searchable(text: $archive.query, placement: .sidebar, prompt: "Titel und Inhalt durchsuchen")
-        .navigationTitle(archive.document?.title ?? "Paperless-Archiv")
+        .navigationTitle(archive.document?.title ?? String(localized: "Paperless-Archiv"))
         .navigationSubtitle(subtitle)
         .toolbar { toolbar }
         .task(id: SearchKey(query: archive.query, connected: model.isConnected, reloads: reloads)) {
@@ -142,7 +142,7 @@ struct ArchiveView: View {
         .overlay {
             if !model.isConnected {
                 ContentUnavailableView("Nicht mit Paperless verbunden", systemImage: "network.slash",
-                                       description: Text(model.connectionMessage ?? "Server und Token in den Einstellungen (⌘,) eintragen."))
+                                       description: Text(model.connectionMessage ?? String(localized: "Server und Token in den Einstellungen (⌘,) eintragen.")))
             } else if let error = archive.searchError {
                 ContentUnavailableView("Suche fehlgeschlagen", systemImage: "exclamationmark.triangle", description: Text(error))
             } else if archive.results.isEmpty {
@@ -220,15 +220,15 @@ struct ArchiveView: View {
     }
 
     private var editHelp: String {
-        if version != nil { return "Bearbeitet wird immer die neueste Version. Bitte zuerst dorthin wechseln." }
+        if version != nil { return String(localized: "Bearbeitet wird immer die neueste Version. Bitte zuerst dorthin wechseln.") }
         return archive.document?.editObstacle
-            ?? "Als Arbeitskopie in den Stapel holen. Gesendet wird sie als neue Version, das Original bleibt erhalten."
+            ?? String(localized: "Als Arbeitskopie in den Stapel holen. Gesendet wird sie als neue Version, das Original bleibt erhalten.")
     }
 
     private func versionName(_ version: PaperlessDocument.Version, number: Int) -> String {
-        if version.isRoot { return "Version \(number) (Original)" }
+        if version.isRoot { return String(localized: "Version \(number) (Original)") }
         let label = version.label ?? ""
-        return label.isEmpty ? "Version \(number)" : "Version \(number) – \(label)"
+        return label.isEmpty ? String(localized: "Version \(number)") : String(localized: "Version \(number) – \(label)")
     }
 
     private func edit() {
@@ -287,8 +287,8 @@ struct ArchiveRow: View {
     private var details: String {
         var parts = [DocumentDate.display(document.created),
                      model.lookups.correspondents.first { $0.id == document.correspondentID }?.name].compactMap { $0 }
-        if let pages = document.pageCount { parts.append(pages == 1 ? "1 Seite" : "\(pages) Seiten") }
-        if let versions = document.versions, versions.count > 1 { parts.append("\(versions.count) Versionen") }
+        if let pages = document.pageCount { parts.append(String(localized: "\(pages) Seiten")) }
+        if let versions = document.versions, versions.count > 1 { parts.append(String(localized: "\(versions.count) Versionen")) }
         return parts.joined(separator: " · ")
     }
 }

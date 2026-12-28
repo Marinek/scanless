@@ -57,7 +57,7 @@ final class PhoneCameraView: NSView, NSServicesMenuRequestor {
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
         // Ohne iPhone in Reichweite wäre das Menü sonst leer.
-        let help = NSMenuItem(title: "iPhone wird nicht angezeigt?", action: #selector(showRequirements), keyEquivalent: "")
+        let help = NSMenuItem(title: String(localized: "iPhone wird nicht angezeigt?"), action: #selector(showRequirements), keyEquivalent: "")
         help.target = self
         menu.addItem(help)
         return menu
@@ -65,14 +65,14 @@ final class PhoneCameraView: NSView, NSServicesMenuRequestor {
 
     @objc private func showRequirements() {
         let alert = NSAlert()
-        alert.messageText = "So erscheint dein iPhone oder iPad im Menü"
-        alert.informativeText = """
+        alert.messageText = String(localized: "So erscheint dein iPhone oder iPad im Menü")
+        alert.informativeText = String(localized: """
         • Auf beiden Geräten derselbe Apple Account
         • Auf beiden Geräten WLAN und Bluetooth eingeschaltet
         • iPhone oder iPad in der Nähe des Macs
 
         Danach „Vom iPhone“ noch einmal anklicken.
-        """
+        """)
         if let window { alert.beginSheetModal(for: window) } else { alert.runModal() }
     }
 

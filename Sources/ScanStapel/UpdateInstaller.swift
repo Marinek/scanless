@@ -12,13 +12,13 @@ struct UserError: LocalizedError {
 enum UpdateInstaller {
     /// Kann die App an ihrem Ort ersetzt werden? Sonst eine Erklärung.
     static func obstacle(at bundle: URL) -> String? {
-        if bundle.pathExtension != "app" { return "Scanless läuft nicht als installierte App." }
+        if bundle.pathExtension != "app" { return String(localized: "Scanless läuft nicht als installierte App.") }
         // macOS startet geladene Apps aus einem schreibgeschützten Abbild, solange sie nicht verschoben wurden.
         if bundle.path.contains("/AppTranslocation/") {
-            return "Bitte Scanless zuerst in den Ordner „Programme“ ziehen und von dort neu starten."
+            return String(localized: "Bitte Scanless zuerst in den Ordner „Programme“ ziehen und von dort neu starten.")
         }
         if !FileManager.default.isWritableFile(atPath: bundle.deletingLastPathComponent().path) {
-            return "Auf den Ordner von Scanless darf dein Benutzerkonto nicht schreiben."
+            return String(localized: "Auf den Ordner von Scanless darf dein Benutzerkonto nicht schreiben.")
         }
         return nil
     }
@@ -26,7 +26,7 @@ enum UpdateInstaller {
     static func install(zip: URL, over bundle: URL, version: String, sha256: String) throws {
         if let obstacle = obstacle(at: bundle) { throw UserError(obstacle) }
         let digest = SHA256.hash(data: try Data(contentsOf: zip)).map { String(format: "%02x", $0) }.joined()
-        guard digest == sha256 else { throw UserError("Der Download ist beschädigt (Prüfsumme stimmt nicht).") }
+        guard digest == sha256 else { throw UserError(String(localized: "Der Download ist beschädigt (Prüfsumme stimmt nicht).")) }
 
         // Auf demselben Volume, damit der Austausch nur ein Umbenennen ist.
         let files = FileManager.default
@@ -53,18 +53,18 @@ enum UpdateInstaller {
         let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures)
         guard SecStaticCodeCreateWithPath(new as CFURL, [], &code) == errSecSuccess, let code,
               SecStaticCodeCheckValidity(code, flags, nil) == errSecSuccess else {
-            throw UserError("Die Signatur der neuen Version ist ungültig.")
+            throw UserError(String(localized: "Die Signatur der neuen Version ist ungültig."))
         }
         let info = try plist(new), current = try plist(old)
         guard let id = info["CFBundleIdentifier"] as? String, id == current["CFBundleIdentifier"] as? String,
               info["CFBundleShortVersionString"] as? String == version else {
-            throw UserError("Der Download enthält nicht die erwartete Version.")
+            throw UserError(String(localized: "Der Download enthält nicht die erwartete Version."))
         }
         let needed = (info["LSMinimumSystemVersion"] as? String ?? "").split(separator: ".").compactMap { Int($0) }
         if let major = needed.first {
             let system = OperatingSystemVersion(majorVersion: major, minorVersion: needed.dropFirst().first ?? 0, patchVersion: 0)
             guard ProcessInfo.processInfo.isOperatingSystemAtLeast(system) else {
-                throw UserError("Die neue Version braucht macOS \(needed.map(String.init).joined(separator: ".")).")
+                throw UserError(String(localized: "Die neue Version braucht macOS \(needed.map(String.init).joined(separator: "."))."))
             }
         }
     }
@@ -81,7 +81,7 @@ enum UpdateInstaller {
         process.arguments = arguments
         try process.run()
         process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw UserError("Der Download lässt sich nicht entpacken.") }
+        guard process.terminationStatus == 0 else { throw UserError(String(localized: "Der Download lässt sich nicht entpacken.")) }
     }
 
     /// Wartet im Hintergrund, bis diese App beendet ist, und öffnet sie dann neu.

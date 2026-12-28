@@ -36,4 +36,32 @@ final class DocumentDateTests: XCTestCase {
             XCTAssertFalse(PaperlessClient.isUnencrypted(server), server)
         }
     }
+
+    func testEnglishFollowsTheRegion() {
+        let american = DocumentDate.Style(language: "en", region: Locale(identifier: "en_US"))
+        let british = DocumentDate.Style(language: "en", region: Locale(identifier: "en_GB"))
+        XCTAssertEqual(american, .monthFirst)
+        XCTAssertEqual(british, .dayFirst)
+        XCTAssertEqual(DocumentDate.Style(language: "en", region: Locale(identifier: "en_DE")), .dayFirst)
+        XCTAssertEqual(DocumentDate.Style(language: "pl", region: Locale(identifier: "pl_US")), .dots)
+
+        XCTAssertEqual(DocumentDate.display("2026-12-27", style: american), "12/27/2026")
+        XCTAssertEqual(DocumentDate.display("2026-12-27", style: british), "27/12/2026")
+        for text in ["3/4/2026", "3/4", "03042026", "4.3.2026", "2026-03-04"] {
+            XCTAssertEqual(DocumentDate.parse(text, today: today, style: american), "2026-03-04", text)
+        }
+        XCTAssertEqual(DocumentDate.parse("3/4/2026", today: today, style: british), "2026-04-03")
+        for iso in ["2026-03-04", "2024-02-29"] {
+            for style in [american, british, .dots] {
+                XCTAssertEqual(DocumentDate.parse(DocumentDate.display(iso, style: style)!, today: today, style: style), iso)
+            }
+        }
+    }
+
+    func testStampsUnderstandPlaceholdersOfEveryLanguage() {
+        let day = DocumentDate.date("2026-12-27")!
+        for text in ["{datum} {jahr} {dokumenttyp}", "{date} {year} {documenttype}", "{data} {rok} {typdokumentu}"] {
+            XCTAssertEqual(StampText.resolve(text, date: day, documentType: "X", style: .monthFirst), "12/27/2026 2026 X")
+        }
+    }
 }

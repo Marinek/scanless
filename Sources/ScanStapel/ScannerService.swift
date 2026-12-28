@@ -14,9 +14,9 @@ struct ScanSettings: Equatable {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .color: return "Farbe"
-            case .gray: return "Graustufen"
-            case .blackWhite: return "Schwarzweiß"
+            case .color: return String(localized: "Farbe")
+            case .gray: return String(localized: "Graustufen")
+            case .blackWhite: return String(localized: "Schwarzweiß")
             }
         }
     }
@@ -25,11 +25,11 @@ struct ScanSettings: Equatable {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .auto: return "Automatisch erkennen"
+            case .auto: return String(localized: "Automatisch erkennen")
             case .a4: return "A4"
             case .a5: return "A5"
             case .a6: return "A6"
-            case .full: return "Volle Scanfläche"
+            case .full: return String(localized: "Volle Scanfläche")
             }
         }
         /// Feste Größe für die Glasplatte; nil = ganze Fläche bzw. automatisch.
@@ -287,7 +287,7 @@ final class ScannerService: NSObject, ObservableObject {
             beginScan()
         } else {
             state = .connecting
-            startWatchdog(.connecting, seconds: 30, message: "Der Scanner antwortet nicht. Ist er eingeschaltet und verbunden?")
+            startWatchdog(.connecting, seconds: 30, message: String(localized: "Der Scanner antwortet nicht. Ist er eingeschaltet und verbunden?"))
             if scanner.hasOpenSession {
                 selectUnit(scanner)
             } else if silentOpen {
@@ -303,7 +303,7 @@ final class ScannerService: NSObject, ObservableObject {
         guard let scanner = selected else { return }
         if state == .scanning {
             scanner.cancelScan()
-            startWatchdog(.scanning, seconds: 10, message: "Der Scanner hat den Abbruch nicht bestätigt.")
+            startWatchdog(.scanning, seconds: 10, message: String(localized: "Der Scanner hat den Abbruch nicht bestätigt."))
         } else if state == .connecting {
             reset(to: .ready)
         }
@@ -330,7 +330,7 @@ final class ScannerService: NSObject, ObservableObject {
         log.info("beginScan")
         stopWatchdog()
         guard let scanner = selected, let unit = currentUnit(scanner) else {
-            fail("Der Scanner hat keine Scaneinheit gemeldet.")
+            fail(String(localized: "Der Scanner hat keine Scaneinheit gemeldet."))
             return
         }
         wantsScan = false
@@ -341,7 +341,7 @@ final class ScannerService: NSObject, ObservableObject {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
-            fail("Zwischenordner lässt sich nicht anlegen: \(error.localizedDescription)")
+            fail(String(localized: "Zwischenordner lässt sich nicht anlegen: \(error.localizedDescription)"))
             return
         }
 
@@ -515,9 +515,9 @@ extension ScannerService: ICScannerDeviceDelegate {
         silentOpen = false
         guard let error, !silent else { return }
         if (error as NSError).code == -9921 {
-            fail("Der Scanner nimmt keine Verbindung an. Bitte kurz aus- und wieder einschalten.")
+            fail(String(localized: "Der Scanner nimmt keine Verbindung an. Bitte kurz aus- und wieder einschalten."))
         } else {
-            fail("Verbindung fehlgeschlagen: \(error.localizedDescription)")
+            fail(String(localized: "Verbindung fehlgeschlagen: \(error.localizedDescription)"))
         }
     }
 
@@ -529,7 +529,7 @@ extension ScannerService: ICScannerDeviceDelegate {
     func scannerDevice(_ scanner: ICScannerDevice, didSelect functionalUnit: ICScannerFunctionalUnit, error: Error?) {
         guard scanner === selected else { return }
         if let error {
-            fail("Scanquelle nicht verfügbar: \(error.localizedDescription)")
+            fail(String(localized: "Scanquelle nicht verfügbar: \(error.localizedDescription)"))
             return
         }
         guard currentUnit(scanner) != nil else { return } // Treiber meldet sich noch einmal
@@ -561,19 +561,19 @@ extension ScannerService: ICScannerDeviceDelegate {
         if (error != nil || !gotPages) && !onFlatbed { requirePaperRemoval = true }
         deliverPages()
         if let error {
-            fail("Scan abgebrochen: \(error.localizedDescription)")
+            fail(String(localized: "Scan abgebrochen: \(error.localizedDescription)"))
         } else if gotPages {
             state = .ready
         } else {
             state = .problem(onFlatbed
-                ? "Es kam keine Seite an. Liegt die Vorlage auf der Glasplatte?"
-                : "Es kam keine Seite an. Liegt ein Blatt im Einzug?")
+                ? String(localized: "Es kam keine Seite an. Liegt die Vorlage auf der Glasplatte?")
+                : String(localized: "Es kam keine Seite an. Liegt ein Blatt im Einzug?"))
         }
     }
 
     func device(_ device: ICDevice, didEncounterError error: Error?) {
         guard device === selected, state == .connecting else { return }
-        fail(error?.localizedDescription ?? "Unbekannter Scannerfehler")
+        fail(error?.localizedDescription ?? String(localized: "Unbekannter Scannerfehler"))
     }
 
     func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {
@@ -581,7 +581,7 @@ extension ScannerService: ICScannerDeviceDelegate {
         unitReady = false
         if state == .scanning {
             deliverPages()
-            reset(to: .problem("Die Verbindung zum Scanner wurde getrennt."))
+            reset(to: .problem(String(localized: "Die Verbindung zum Scanner wurde getrennt.")))
         }
     }
 

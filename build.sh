@@ -24,14 +24,24 @@ if [ ! -d "${DEVELOPER_DIR:-}/Platforms/MacOSX.platform" ]; then
 fi
 echo "Baue mit $DEVELOPER_DIR"
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/ScanStapel"
+# Der Compiler schreibt nebenbei auf, welche Texte die Oberfläche benutzt.
+STRINGS="$PWD/.build/strings"
+mkdir -p "$STRINGS"
+FLAGS=(-c release -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$STRINGS")
+swift build "${FLAGS[@]}"
+BIN="$(swift build "${FLAGS[@]}" --show-bin-path)/ScanStapel"
+# Fehlende Übersetzungen erscheinen in der App auf Deutsch. Ein Release (CI) bricht deshalb ab.
+python3 check-strings.py "$STRINGS" || [ -z "${CI:-}" ]
 APP="Scanless.app"
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Scanless"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Deutsch, Englisch, Polnisch: macOS wählt nach den Spracheinstellungen, sonst gilt Englisch.
+for TABLE in Localizable InfoPlist; do
+    xcrun xcstringstool compile "Resources/$TABLE.xcstrings" --output-directory "$APP/Contents/Resources"
+done
 # Version aus dem Git-Tag: genau auf v0.2 gebaut „0.2“, drei Commits später „0.2-3-gabc1234“,
 # mit nicht committeten Änderungen dazu „-dirty“. Der Release-Workflow gibt VERSION selbst vor.
 # Ohne Tag oder Git gilt der Wert aus Resources/Info.plist.

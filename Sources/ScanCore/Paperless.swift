@@ -83,8 +83,8 @@ public struct PaperlessDocument: Identifiable, Decodable, Equatable, Sendable {
 
     /// Warum sich keine neue Version anlegen lässt; nil = es geht.
     public var editObstacle: String? {
-        if versions == nil { return "Dein Paperless kennt noch keine Dokumentversionen. Dafür ist Paperless-ngx 3 nötig." }
-        if userCanChange == false { return "Dein Paperless-Benutzer darf dieses Dokument nicht ändern." }
+        if versions == nil { return String(localized: "Dein Paperless kennt noch keine Dokumentversionen. Dafür ist Paperless-ngx 3 nötig.") }
+        if userCanChange == false { return String(localized: "Dein Paperless-Benutzer darf dieses Dokument nicht ändern.") }
         return nil
     }
 }
@@ -149,17 +149,17 @@ public enum PaperlessError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "Die Server-Adresse ist ungültig. Beispiel: https://paperless.example.de"
+            return String(localized: "Die Server-Adresse ist ungültig. Beispiel: https://paperless.example.de")
         case .redirected(let target):
-            return "Der Server leitet weiter nach \(target). Bitte die richtige Adresse direkt eintragen."
+            return String(localized: "Der Server leitet weiter nach \(target). Bitte die richtige Adresse direkt eintragen.")
         case .unauthorized:
-            return "Paperless lehnt den API-Token ab."
+            return String(localized: "Paperless lehnt den API-Token ab.")
         case .forbidden:
-            return "Dem Paperless-Benutzer fehlt die Berechtigung dafür."
+            return String(localized: "Dem Paperless-Benutzer fehlt die Berechtigung dafür.")
         case .http(let code, let text):
-            return "Paperless meldet Fehler \(code)" + (text.isEmpty ? "." : ": \(text)")
+            return String(localized: "Paperless meldet Fehler \(code)") + (text.isEmpty ? "." : ": \(text)")
         case .unexpectedAnswer:
-            return "Unerwartete Antwort. Läuft unter dieser Adresse wirklich Paperless-ngx?"
+            return String(localized: "Unerwartete Antwort. Läuft unter dieser Adresse wirklich Paperless-ngx?")
         }
     }
 }
@@ -420,7 +420,7 @@ public struct PaperlessClient: Sendable {
             ?? (details?["reason"] as? String)
         switch (task["status"] as? String)?.lowercased() {
         case "success": return .success(note: text)
-        case "failure", "revoked": return .failure(text ?? "Paperless konnte das Dokument nicht verarbeiten.")
+        case "failure", "revoked": return .failure(text ?? String(localized: "Paperless konnte das Dokument nicht verarbeiten."))
         default: return .running
         }
     }
@@ -482,7 +482,7 @@ public struct PaperlessClient: Sendable {
         case 200..<300:
             return data
         case 300..<400:
-            throw PaperlessError.redirected(response.value(forHTTPHeaderField: "Location") ?? "eine andere Adresse")
+            throw PaperlessError.redirected(response.value(forHTTPHeaderField: "Location") ?? String(localized: "eine andere Adresse"))
         case 401:
             throw PaperlessError.unauthorized
         case 403:

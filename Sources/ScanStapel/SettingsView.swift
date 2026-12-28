@@ -52,15 +52,20 @@ struct SettingsView: View {
                 let obstacle = MetadataAnalyzer.obstacle
                 Toggle("Titel, Korrespondent, Dokumenttyp und Tags vorschlagen", isOn: $model.suggestMetadata)
                     .disabled(obstacle != nil)
-                Text(obstacle ?? "Apple Intelligence liest dafür die ersten zwei Seiten, nur auf diesem Mac. Übernommen wird ein Vorschlag erst, wenn du ihn anklickst.")
+                Text(obstacle ?? String(localized: "Apple Intelligence liest dafür die ersten zwei Seiten, nur auf diesem Mac. Übernommen wird ein Vorschlag erst, wenn du ihn anklickst."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if obstacle == nil, !MetadataAnalyzer.readsAppLanguage {
+                    Text("Dokumente in deiner Sprache kann Apple Intelligence noch nicht lesen, zu ihnen gibt es keine Vorschläge. Bei deutschen und englischen klappt es.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Section("Scanner") {
                 Picker("Gerät", selection: selectedScanner) {
                     if scanner.selected == nil { Text("Keiner gefunden").tag(ObjectIdentifier?.none) }
                     ForEach(scanner.scanners, id: \.self) { device in
-                        Text(device.name ?? "Unbenannter Scanner").tag(ObjectIdentifier?.some(ObjectIdentifier(device)))
+                        Text(device.name ?? String(localized: "Unbenannter Scanner")).tag(ObjectIdentifier?.some(ObjectIdentifier(device)))
                     }
                 }
                 .disabled(scanner.isBusy)

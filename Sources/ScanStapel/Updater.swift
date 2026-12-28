@@ -44,7 +44,7 @@ final class Updater: ObservableObject {
     func check(manually: Bool) async {
         guard !isChecking, !isInstalling, offer == nil else { return }
         guard let current = currentVersion.flatMap(AppVersion.init) else {
-            if manually { status = "Diese Version kann nicht nach Updates suchen." }
+            if manually { status = String(localized: "Diese Version kann nicht nach Updates suchen.") }
             return
         }
         isChecking = true
@@ -55,11 +55,11 @@ final class Updater: ObservableObject {
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             let (data, response) = try await URLSession.shared.data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                throw UserError("GitHub antwortet gerade nicht wie erwartet.")
+                throw UserError(String(localized: "GitHub antwortet gerade nicht wie erwartet."))
             }
             let newer = UpdateFeed.newer(than: current, in: try UpdateFeed.parse(data))
             guard let latest = newer.first else {
-                if manually { status = "Scanless ist aktuell." }
+                if manually { status = String(localized: "Scanless ist aktuell.") }
                 return
             }
             let skipped = UserDefaults.standard.string(forKey: "skippedVersion").flatMap(AppVersion.init)
@@ -68,14 +68,14 @@ final class Updater: ObservableObject {
             offer = Offer(releases: newer, inSettings: manually)
         } catch {
             // Beim Start still bleiben: Ohne Internet soll die App nicht stören.
-            if manually { status = "Suche fehlgeschlagen: \(error.localizedDescription)" }
+            if manually { status = String(localized: "Suche fehlgeschlagen: \(error.localizedDescription)") }
         }
     }
 
     func skip() {
         guard let offer, !isInstalling else { return }
         UserDefaults.standard.set(offer.latest.version.description, forKey: "skippedVersion")
-        status = "Version \(offer.latest.version) wird übersprungen."
+        status = String(localized: "Version \(offer.latest.version.description) wird übersprungen.")
         self.offer = nil
     }
 
@@ -93,7 +93,7 @@ final class Updater: ObservableObject {
             if let reason = UpdateInstaller.obstacle(at: bundle) ?? busyReason() { throw UserError(reason) }
             let (zip, response) = try await URLSession.shared.download(from: release.download)
             defer { try? FileManager.default.removeItem(at: zip) }
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UserError("Der Download ist fehlgeschlagen.") }
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UserError(String(localized: "Der Download ist fehlgeschlagen.")) }
             // Während des Ladens kann ein Scan begonnen haben.
             if let reason = busyReason() { throw UserError(reason) }
             try UpdateInstaller.install(zip: zip, over: bundle, version: release.version.description, sha256: release.sha256)
@@ -191,7 +191,7 @@ struct UpdateView: View {
     }
 
     private func changes(_ release: AppRelease) -> [String] {
-        release.changes.isEmpty ? ["Keine Beschreibung vorhanden."] : release.changes
+        release.changes.isEmpty ? [String(localized: "Keine Beschreibung vorhanden.")] : release.changes
     }
 }
 
@@ -203,7 +203,7 @@ struct UpdateSettingsView: View {
     var body: some View {
         Form {
             Section("Updates") {
-                LabeledContent("Installierte Version", value: updater.currentVersion ?? "Entwicklungsversion")
+                LabeledContent("Installierte Version", value: updater.currentVersion ?? String(localized: "Entwicklungsversion"))
                 Toggle("Beim Start nach neuen Versionen suchen", isOn: $updater.checkOnLaunch)
                 Text("Scanless fragt dazu bei GitHub nach. Installiert wird erst, wenn du zustimmst.")
                     .font(.caption)

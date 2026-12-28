@@ -1,0 +1,28 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanless spricht mit deinem Scanner und deinem Paperless-Server im lokalen Netz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanless talks to your scanner and your Paperless server on the local network."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanless łączy się ze skanerem i serwerem Paperless w sieci lokalnej."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

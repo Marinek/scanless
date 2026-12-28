@@ -63,7 +63,7 @@ struct ContentView: View {
         })
         .confirmationDialog(deleteTitle, isPresented: askDelete) {
             Button("Löschen", role: .destructive) {
-                if let id = documentToDelete { model.change(undo: "Dokument löschen") { $0.removeDocument(id) } }
+                if let id = documentToDelete { model.change(undo: String(localized: "Dokument löschen")) { $0.removeDocument(id) } }
                 documentToDelete = nil
             }
         } message: {
@@ -241,14 +241,14 @@ struct ContentView: View {
     }
 
     private var asnWarningTitle: String {
-        model.asnConflicts.count == 1 ? "Archivnummer schon vergeben" : "Archivnummern schon vergeben"
+        model.asnConflicts.count == 1 ? String(localized: "Archivnummer schon vergeben") : String(localized: "Archivnummern schon vergeben")
     }
 
     private var asnWarningMessage: String {
         let lines = model.asnConflicts.map { "ASN \($0.asn) – \($0.name)" }
-        return "In Paperless gibt es diese Nummern schon (eventuell im Papierkorb):\n\n"
+        return String(localized: "In Paperless gibt es diese Nummern schon (eventuell im Papierkorb):") + "\n\n"
             + lines.joined(separator: "\n")
-            + "\n\nNichts wurde gesendet. Neue Nummern ändern auch die Etiketten auf den Seiten."
+            + "\n\n" + String(localized: "Nichts wurde gesendet. Neue Nummern ändern auch die Etiketten auf den Seiten.")
     }
 
     private var askDelete: Binding<Bool> {
@@ -256,8 +256,8 @@ struct ContentView: View {
     }
 
     private var deleteTitle: String {
-        guard let id = documentToDelete, let document = model.batch.document(id) else { return "Dokument löschen?" }
-        return "Dokument \(number(of: document)) aus dem Stapel löschen?"
+        guard let id = documentToDelete, let document = model.batch.document(id) else { return String(localized: "Dokument löschen?") }
+        return String(localized: "Dokument \(number(of: document)) aus dem Stapel löschen?")
     }
 }
 
@@ -304,11 +304,11 @@ struct ConnectionNotice: View {
             switch problem {
             case .setup:
                 Label("Noch nicht mit Paperless verbunden", systemImage: "network").font(.headline)
-                text("Server und API-Token fehlen noch. Scannen geht schon.")
+                text(String(localized: "Server und API-Token fehlen noch. Scannen geht schon."))
                 settings
             case .failed(let message, let retrying):
                 Label("Keine Verbindung zu Paperless", systemImage: "network.slash").font(.headline)
-                text(message + (retrying ? " Scanless versucht es von selbst weiter." : ""))
+                text(retrying ? message + " " + String(localized: "Scanless versucht es von selbst weiter.") : message)
                 HStack(spacing: 8) {
                     if model.isConnecting {
                         ProgressView().controlSize(.small)
@@ -394,7 +394,7 @@ struct DocumentSidebar: View {
                     .dropDestination(for: String.self) { items, _ in
                         guard document.state.isEditable, let first = items.first,
                               let id = UUID(uuidString: first) else { return false }
-                        model.change(undo: "Seite verschieben") { $0.movePage(id, to: document.id, before: nil) }
+                        model.change(undo: String(localized: "Seite verschieben")) { $0.movePage(id, to: document.id, before: nil) }
                         return true
                     }
             }
@@ -466,7 +466,7 @@ struct DocumentSidebar: View {
             Button("Hier weiterscannen") { model.change { $0.reopen(document.id) } }
         }
         if model.batch.canMergeWithPrevious(document.id) {
-            Button("Mit vorigem Dokument zusammenfügen") { model.change(undo: "Dokumente zusammenfügen") { $0.mergeWithPrevious(document.id) } }
+            Button("Mit vorigem Dokument zusammenfügen") { model.change(undo: String(localized: "Dokumente zusammenfügen")) { $0.mergeWithPrevious(document.id) } }
         }
         if document.state.isEditable {
             Divider()
@@ -481,11 +481,11 @@ struct DocumentSidebar: View {
     private var summary: some View {
         let pages = model.batch.documents.reduce(0) { $0 + $1.pages.count }
         return VStack(alignment: .leading, spacing: 6) {
-            Text("\(model.batch.documents.count) Dokumente · \(pages) Seiten")
+            Text([String(localized: "\(model.batch.documents.count) Dokumente"), String(localized: "\(pages) Seiten")].joined(separator: " · "))
                 .font(.body)
                 .foregroundStyle(.secondary)
             if model.batch.documents.contains(where: \.state.isDone) {
-                Button("Erledigte entfernen") { model.change(undo: "Erledigte entfernen") { $0.removeDone() } }
+                Button("Erledigte entfernen") { model.change(undo: String(localized: "Erledigte entfernen")) { $0.removeDone() } }
                     .buttonStyle(.glass)
                     .controlSize(.small)
             }
@@ -540,17 +540,17 @@ struct DocumentRow: View {
 
     private var title: String {
         let trimmed = document.title.trimmingCharacters(in: .whitespaces)
-        return trimmed.isEmpty ? "Dokument \(number)" : trimmed
+        return trimmed.isEmpty ? String(localized: "Dokument \(number)") : trimmed
     }
 
     private var subtitle: String {
-        var parts = [document.pages.isEmpty ? "Leer"
-                     : document.pages.count == 1 ? "1 Seite" : "\(document.pages.count) Seiten"]
+        var parts = [document.pages.isEmpty ? String(localized: "Leer")
+                     : String(localized: "\(document.pages.count) Seiten")]
         if let id = document.correspondentID,
            let name = model.lookups.correspondents.first(where: { $0.id == id })?.name {
             parts.append(name)
         }
-        if document.origin != nil { parts.insert(document.hasChanges ? "Neue Version" : "Aus Paperless", at: 0) }
+        if document.origin != nil { parts.insert(document.hasChanges ? String(localized: "Neue Version") : String(localized: "Aus Paperless"), at: 0) }
         return parts.joined(separator: " · ")
     }
 
@@ -566,7 +566,7 @@ struct DocumentRow: View {
         case .uploading, .processing:
             ProgressView().controlSize(.small)
         case .done(let note):
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help(note ?? "In Paperless")
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help(note ?? String(localized: "In Paperless"))
         case .failed(let message):
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red).help(message)
         }
@@ -630,7 +630,7 @@ struct Stage: View {
         .animation(.smooth(duration: 0.25), value: page?.id)
         .confirmationDialog("Seite löschen?", isPresented: $askDeletePage) {
             Button("Löschen", role: .destructive) {
-                if let page { model.change(undo: "Seite löschen") { $0.removePage(page.id) } }
+                if let page { model.change(undo: String(localized: "Seite löschen")) { $0.removePage(page.id) } }
                 selectedPageID = nil
             }
         }
@@ -679,12 +679,12 @@ struct Stage: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .glassEffect()
-                Button { model.change(undo: "Seite drehen") { $0.rotatePage(page.id) } } label: {
+                Button { model.change(undo: String(localized: "Seite drehen")) { $0.rotatePage(page.id) } } label: {
                     Label("Drehen", systemImage: "rotate.right")
                 }
                 .help("Drehen")
                 if index > 0 {
-                    Button { model.change(undo: "Dokument trennen") { $0.split(before: page.id) } } label: {
+                    Button { model.change(undo: String(localized: "Dokument trennen")) { $0.split(before: page.id) } } label: {
                         Label("Ab hier neues Dokument", systemImage: "scissors")
                     }
                     .help("Hier trennen: Ab dieser Seite beginnt ein neues Dokument")
@@ -827,15 +827,15 @@ struct ScanActions: View {
     private func row(_ size: Size) -> some View {
         GlassEffectContainer(spacing: 14) {
             HStack(alignment: .top, spacing: 14) {
-                action("Seite scannen",
-                       icon: "doc.viewfinder", key: "Leertaste", prominent: true, size: size,
+                action(String(localized: "Seite scannen"),
+                       icon: "doc.viewfinder", key: String(localized: "Leertaste"), prominent: true, size: size,
                        disabled: cannotScan, perform: model.scanNextPage)
-                action(size == .full ? "Neues Dokument scannen" : "Neues Dokument",
+                action(size == .full ? String(localized: "Neues Dokument scannen") : String(localized: "Neues Dokument"),
                        icon: "plus.rectangle.on.rectangle", key: "N", size: size,
                        disabled: cannotScan, perform: model.scanNewDocument)
                 // Ohne Scanner nutzbar, aber nicht mitten in einen Einzug hinein.
-                action("Vom iPhone", icon: "iphone", size: size, disabled: scanner.isBusy,
-                       help: "Mit iPhone oder iPad fotografieren oder scannen, die Seite landet im aktuellen Dokument",
+                action(String(localized: "Vom iPhone"), icon: "iphone", size: size, disabled: scanner.isBusy,
+                       help: String(localized: "Mit iPhone oder iPad fotografieren oder scannen, die Seite landet im aktuellen Dokument"),
                        perform: phone.showMenu)
             }
         }
@@ -874,13 +874,13 @@ struct KeyHints: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 18) {
-                hint("↑ ↓", "Dokument wechseln")
-                hint("← →", "Seite wechseln")
-                hint("⇥", "nächstes Feld")
+                hint("↑ ↓", String(localized: "Dokument wechseln"))
+                hint("← →", String(localized: "Seite wechseln"))
+                hint("⇥", String(localized: "nächstes Feld"))
             }
             HStack(spacing: 12) {
-                hint("↑ ↓", "Dokument")
-                hint("← →", "Seite")
+                hint("↑ ↓", String(localized: "Dokument"))
+                hint("← →", String(localized: "Seite"))
             }
             Color.clear.frame(height: 0) // zu schmal: Hinweise ausblenden
         }
@@ -959,8 +959,8 @@ struct DocumentInspector: View {
                 if document.origin != nil { originNote }
                 VStack(alignment: .leading, spacing: 18) {
                     suggestionRow
-                    section("Titel") {
-                        KeyField(placeholder: "Titel (optional)", text: field(\.title),
+                    section(String(localized: "Titel")) {
+                        KeyField(placeholder: String(localized: "Titel (optional)"), text: field(\.title),
                                  isFocused: activeField == .title,
                                  onFocus: { focus = target(.title) },
                                  onEndEditing: { endEditing(.title) },
@@ -970,15 +970,15 @@ struct DocumentInspector: View {
                         }
                     }
                     createdSection
-                    lookupSection(.correspondent, title: "Korrespondent")
-                    lookupSection(.documentType, title: "Dokumenttyp")
-                    lookupSection(.storagePath, title: "Speicherpfad")
-                    lookupSection(.tags, title: "Tags")
+                    lookupSection(.correspondent, title: String(localized: "Korrespondent"))
+                    lookupSection(.documentType, title: String(localized: "Dokumenttyp"))
+                    lookupSection(.storagePath, title: String(localized: "Speicherpfad"))
+                    lookupSection(.tags, title: String(localized: "Tags"))
                 }
                 // Bei einer Arbeitskopie gehören die Angaben dem Original in Paperless.
                 .disabled(!editable || document.origin != nil)
 
-                section("Stempel") {
+                section(String(localized: "Stempel")) {
                     StampPalette(model: model, pageID: pageID, pageNumber: pageNumber, editable: editable)
                 }
 
@@ -1002,7 +1002,7 @@ struct DocumentInspector: View {
             Text(headerTitle)
                 .font(.title.bold())
                 .lineLimit(3)
-            if headerTitle != "Dokument \(number)" {
+            if headerTitle != String(localized: "Dokument \(number)") {
                 Text("Dokument \(number)")
                     .font(.headline)
                     .foregroundStyle(.secondary)
@@ -1029,7 +1029,7 @@ struct DocumentInspector: View {
     /// Eingegebener Titel, sonst „Dokument N“.
     private var headerTitle: String {
         let title = current.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return title.isEmpty ? "Dokument \(number)" : title
+        return title.isEmpty ? String(localized: "Dokument \(number)") : title
     }
 
     @ViewBuilder private var badge: some View {
@@ -1040,7 +1040,7 @@ struct DocumentInspector: View {
                     Image(systemName: "record.circle").symbolEffect(.pulse)
                     Text("Offen, nimmt die nächste Seite auf")
                 } else {
-                    Text(document.pages.count == 1 ? "1 Seite" : "\(document.pages.count) Seiten")
+                    Text("\(document.pages.count) Seiten")
                 }
             case .uploading:
                 ProgressView().controlSize(.small)
@@ -1069,7 +1069,7 @@ struct DocumentInspector: View {
                     }
                 }
                 if model.batch.canMergeWithPrevious(document.id) {
-                    Button { model.change(undo: "Dokumente zusammenfügen") { $0.mergeWithPrevious(document.id) } } label: {
+                    Button { model.change(undo: String(localized: "Dokumente zusammenfügen")) { $0.mergeWithPrevious(document.id) } } label: {
                         Label("Mit vorigem Dokument zusammenfügen", systemImage: "arrow.triangle.merge")
                     }
                 }
@@ -1117,10 +1117,10 @@ struct DocumentInspector: View {
 
     /// Leer lassen heißt: Paperless liest das Datum selbst aus dem Text.
     private var createdSection: some View {
-        section("Datum") {
+        section(String(localized: "Datum")) {
             HStack(spacing: 6) {
                 // Gilt schon beim Tippen, damit „Senden“ ohne Verlassen des Feldes nichts übergeht.
-                KeyField(placeholder: "Erkennt Paperless selbst",
+                KeyField(placeholder: String(localized: "Erkennt Paperless selbst"),
                          text: Binding(get: { displayText(.created) }, set: { text in
                              query = text
                              setCreated(DocumentDate.parse(text))
@@ -1148,7 +1148,7 @@ struct DocumentInspector: View {
                 if let date = DocumentDate.display(current.created) {
                     Text("Wird als \(date) gesendet").font(.callout).foregroundStyle(.secondary)
                 } else {
-                    Text("Noch kein gültiges Datum, z. B. 27.12.2026").font(.callout).foregroundStyle(.orange)
+                    Text("Noch kein gültiges Datum, z. B. \(DocumentDate.display("2026-12-27") ?? "")").font(.callout).foregroundStyle(.orange)
                 }
             }
         }
@@ -1180,7 +1180,6 @@ struct DocumentInspector: View {
         }
         .fixedSize()
         .padding(12)
-        .environment(\.locale, Locale(identifier: "de_DE"))
     }
 
     private func setCreated(_ value: String?) {
@@ -1192,7 +1191,7 @@ struct DocumentInspector: View {
     private func lookupSection(_ kind: MetaField, title: String) -> some View {
         section(title) {
             if kind == .tags { selectedTagChips }
-            KeyField(placeholder: kind == .tags ? "Tag suchen …" : "\(title) suchen …",
+            KeyField(placeholder: kind == .tags ? String(localized: "Tag suchen …") : String(localized: "\(title) suchen …"),
                      text: Binding(get: { displayText(kind) }, set: {
                          query = $0
                          highlight = 0
@@ -1273,7 +1272,7 @@ struct DocumentInspector: View {
             if let item = suggestedCorrespondent {
                 SuggestionChip(text: item.name) { accept { $0.correspondentID = item.id } }
             } else if let name = newCorrespondent {
-                SuggestionChip(text: "„\(name)“ neu anlegen", symbol: "plus") {
+                SuggestionChip(text: String(localized: "„\(name)“ neu anlegen"), symbol: "plus") {
                     closeList()
                     let id = document.id
                     Task { await model.create(.correspondents, name: name, for: id) }
@@ -1411,11 +1410,11 @@ struct DocumentInspector: View {
 
     private func hint(_ kind: MetaField) -> String {
         if newName(kind) != nil, highlight == matches(kind).count {
-            return "↩ anlegen und übernehmen · ⎋ schließen"
+            return String(localized: "↩ anlegen und übernehmen · ⎋ schließen")
         }
         return kind == .tags
-            ? "↑↓ wählen · ↩ an/aus · ⌫ letzten entfernen · ⎋ schließen · ⇥ weiter"
-            : "↑↓ wählen · ↩ übernehmen · Text löschen = keine Auswahl · ⎋ schließen · ⇥ weiter"
+            ? String(localized: "↑↓ wählen · ↩ an/aus · ⌫ letzten entfernen · ⎋ schließen · ⇥ weiter")
+            : String(localized: "↑↓ wählen · ↩ übernehmen · Text löschen = keine Auswahl · ⎋ schließen · ⇥ weiter")
     }
 
     private func handle(_ command: FieldCommand, in kind: MetaField) -> Bool {
@@ -1672,35 +1671,35 @@ struct PageImage: View {
 /// Übersicht aller Tastenkürzel und Abläufe, erreichbar über das „?“ in der Symbolleiste.
 struct HelpView: View {
     private let sections: [(String, [(String, String)])] = [
-        ("Scannen", [
-            ("Leertaste", "Seite scannen – ins aktuelle Dokument"),
-            ("N", "Neues Dokument beginnen und gleich scannen"),
-            ("Blatt einlegen", "Scannt automatisch ins aktuelle Dokument (abschaltbar in den Einstellungen)"),
-            ("Vom iPhone", "Mit iPhone oder iPad fotografieren oder scannen – ins aktuelle Dokument"),
+        (String(localized: "Scannen"), [
+            (String(localized: "Leertaste"), String(localized: "Seite scannen – ins aktuelle Dokument")),
+            ("N", String(localized: "Neues Dokument beginnen und gleich scannen")),
+            (String(localized: "Blatt einlegen"), String(localized: "Scannt automatisch ins aktuelle Dokument (abschaltbar in den Einstellungen)")),
+            (String(localized: "Vom iPhone"), String(localized: "Mit iPhone oder iPad fotografieren oder scannen – ins aktuelle Dokument")),
         ]),
-        ("Navigieren", [
-            ("↑ ↓", "Vorheriges / nächstes Dokument"),
-            ("← →", "Vorherige / nächste Seite"),
-            ("⇥", "Nächstes Feld: Titel → Korrespondent → Dokumenttyp → Tags → nächstes Dokument"),
-            ("⇧⇥", "Vorheriges Feld"),
+        (String(localized: "Navigieren"), [
+            ("↑ ↓", String(localized: "Vorheriges / nächstes Dokument")),
+            ("← →", String(localized: "Vorherige / nächste Seite")),
+            ("⇥", String(localized: "Nächstes Feld: Titel → Korrespondent → Dokumenttyp → Tags → nächstes Dokument")),
+            ("⇧⇥", String(localized: "Vorheriges Feld")),
         ]),
-        ("Auswahlfelder", [
-            ("Tippen", "Suchen"),
-            ("↑ ↓", "Treffer wählen"),
-            ("↩", "Übernehmen (bei Tags: an/aus)"),
-            ("⌫", "Bei leerem Feld letzten Tag entfernen"),
-            ("esc", "Suche abbrechen"),
+        (String(localized: "Auswahlfelder"), [
+            (String(localized: "Tippen"), String(localized: "Suchen")),
+            ("↑ ↓", String(localized: "Treffer wählen")),
+            ("↩", String(localized: "Übernehmen (bei Tags: an/aus)")),
+            ("⌫", String(localized: "Bei leerem Feld letzten Tag entfernen")),
+            ("esc", String(localized: "Suche abbrechen")),
         ]),
-        ("Dokumente", [
-            ("⌘N", "Leeres Dokument anlegen – das nächste Blatt landet darin"),
-            ("⌘O", "PDFs oder Bilder importieren (auch per Drag & Drop)"),
-            ("⌘Z", "Widerrufen: löschen, verschieben, drehen, trennen, zusammenfügen, stempeln (⇧⌘Z wiederholt)"),
-            ("Hochladen", "Ein Dokument ist fertig, sobald es an Paperless gesendet wird"),
+        (String(localized: "Dokumente"), [
+            ("⌘N", String(localized: "Leeres Dokument anlegen – das nächste Blatt landet darin")),
+            ("⌘O", String(localized: "PDFs oder Bilder importieren (auch per Drag & Drop)")),
+            ("⌘Z", String(localized: "Widerrufen: löschen, verschieben, drehen, trennen, zusammenfügen, stempeln (⇧⌘Z wiederholt)")),
+            (String(localized: "Hochladen"), String(localized: "Ein Dokument ist fertig, sobald es an Paperless gesendet wird")),
         ]),
-        ("Stempel", [
-            ("Klick", "Stempel aus der Palette rechts an seine Standardposition setzen"),
-            ("Ziehen", "Stempel auf die Seite ziehen oder dort verschieben"),
-            ("Rechtsklick", "Stempel entfernen"),
+        (String(localized: "Stempel"), [
+            (String(localized: "Klick"), String(localized: "Stempel aus der Palette rechts an seine Standardposition setzen")),
+            (String(localized: "Ziehen"), String(localized: "Stempel auf die Seite ziehen oder dort verschieben")),
+            (String(localized: "Rechtsklick"), String(localized: "Stempel entfernen")),
         ]),
     ]
 

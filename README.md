@@ -113,6 +113,15 @@ aktualisieren, später oder Version überspringen. Abschalten lässt sich das in
 - `Sources/ScanStapel`: Scanner (ImageCaptureCore), PDF, Oberfläche (SwiftUI)
 - `docs`: Website mit Film und animierten Szenen (GitHub Pages)
 
+## Sprachen
+
+App und Website gibt es auf Deutsch, Englisch und Polnisch. Die App richtet sich nach der Sprache des Macs; einzeln
+umstellen lässt sie sich in den Systemeinstellungen unter Allgemein › Sprache & Region › Apps.
+
+Im Code stehen die Texte auf Deutsch, die Übersetzungen in `Resources/Localizable.xcstrings`. `build.sh` meldet Texte ohne
+Übersetzung, beim Release bricht der Bau dann ab. Die Website liegt in `docs`, `docs/en` und `docs/pl`, die Texte der
+Animationen in `docs/scenes.en.js` und `docs/scenes.pl.js`. Änderungen gehören in alle drei Fassungen.
+
 ## Neue Version veröffentlichen
 
     git tag v0.2

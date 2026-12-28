@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleDevelopmentRegion</key><string>de</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array><string>de</string><string>en</string><string>pl</string></array>
     <key>CFBundleExecutable</key><string>Scanless</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleIdentifier</key><string>local.scanstapel</string>
@@ -15,7 +17,7 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Scanless spricht mit deinem Scanner und deinem Paperless-Server im lokalen Netz.</string>
+    <string>Scanless talks to your scanner and your Paperless server on the local network.</string>
     <key>NSBonjourServices</key>
     <array><string>_scanner._tcp</string><string>_uscan._tcp</string><string>_uscans._tcp</string></array>
     <key>NSAppTransportSecurity</key>

@@ -268,7 +268,7 @@ struct StampedPage: View {
                             guard editable else { return }
                             let x = (stamp.x * frame.width + value.translation.width) / frame.width
                             let y = (stamp.y * frame.height + value.translation.height) / frame.height
-                            model.editStamp(stamp.id, on: page.id, undo: "Stempel verschieben") { $0.move(toX: x, y: y) }
+                            model.editStamp(stamp.id, on: page.id, undo: String(localized: "Stempel verschieben")) { $0.move(toX: x, y: y) }
                         }
                 )
                 .contextMenu {
@@ -301,7 +301,7 @@ struct StampSettingsView: View {
                             Circle()
                                 .fill(Color(stampColor: template.style.color))
                                 .frame(width: 10, height: 10)
-                            Text(template.name.isEmpty ? "Ohne Namen" : template.name)
+                            Text(template.name.isEmpty ? String(localized: "Ohne Namen") : template.name)
                                 .lineLimit(1)
                         }
                         .tag(template.id)
@@ -356,7 +356,7 @@ struct StampSettingsView: View {
     }
 
     private func add() {
-        let template = StampTemplate(name: "Neuer Stempel", text: "TEXT\n{datum}", style: StampStyle())
+        let template = StampTemplate(name: String(localized: "Neuer Stempel"), text: String(localized: "TEXT\n{datum}"), style: StampStyle())
         model.stampTemplates.append(template)
         selection = template.id
     }
@@ -424,23 +424,23 @@ struct StampSettingsView: View {
 
             Section("Aussehen") {
                 ColorPicker("Farbe", selection: colorBinding(template.style.color), supportsOpacity: false)
-                slider("Schriftgröße", value: template.style.fontSize, in: 6...48, step: 1, unit: "pt")
+                slider(String(localized: "Schriftgröße"), value: template.style.fontSize, in: 6...48, step: 1, unit: "pt")
                 Toggle("Fett", isOn: template.style.bold)
                 Picker("Rahmen", selection: template.style.border) {
                     ForEach(StampBorder.allCases) { Text($0.label).tag($0) }
                 }
                 if template.wrappedValue.style.border != .none {
-                    slider("Strichstärke", value: template.style.borderWidth, in: 0.5...6, step: 0.5, unit: "pt")
+                    slider(String(localized: "Strichstärke"), value: template.style.borderWidth, in: 0.5...6, step: 0.5, unit: "pt")
                 }
-                slider("Innenabstand", value: template.style.padding, in: 0...24, step: 1, unit: "pt")
-                slider("Neigung", value: template.style.rotation, in: -45...45, step: 1, unit: "°")
+                slider(String(localized: "Innenabstand"), value: template.style.padding, in: 0...24, step: 1, unit: "pt")
+                slider(String(localized: "Neigung"), value: template.style.rotation, in: -45...45, step: 1, unit: "°")
             }
 
             Section("Platzierung beim Anklicken") {
                 Picker("Position", selection: template.position) {
                     ForEach(StampPosition.allCases) { Text($0.label).tag($0) }
                 }
-                slider("Abstand vom Rand", value: template.margin, in: 0...80, step: 1, unit: "mm")
+                slider(String(localized: "Abstand vom Rand"), value: template.margin, in: 0...80, step: 1, unit: "mm")
                 Text("Auf die Seite gezogene Stempel landen dort, wo du sie loslässt. Verschieben geht jederzeit mit der Maus.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -451,7 +451,7 @@ struct StampSettingsView: View {
     }
 
     private var placeholderHint: some View {
-        Text("Platzhalter: " + StampText.placeholders.map { "\($0.token) = \($0.meaning)" }.joined(separator: ", "))
+        Text(String(localized: "Platzhalter:") + " " + StampText.placeholders.map { "\($0.token) = \($0.meaning)" }.joined(separator: ", "))
             .font(.caption)
             .foregroundStyle(.secondary)
     }
