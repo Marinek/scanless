@@ -6,11 +6,14 @@ import SwiftUI
 
 /// Die Felder einer Dokumentkarte in Tab-Reihenfolge.
 enum MetaField: Int, CaseIterable {
-    case title, correspondent, documentType, storagePath, tags
+    case title, created, correspondent, documentType, storagePath, tags
+
+    /// Freie Eingabe ohne Trefferliste.
+    var isPlainText: Bool { self == .title || self == .created }
 }
 
-/// Ein Feld in einem bestimmten Dokument. Tab wandert Titel → Korrespondent →
-/// Dokumenttyp → Speicherpfad → Tags → Titel des nächsten Dokuments.
+/// Ein Feld in einem bestimmten Dokument. Tab wandert Titel → Datum →
+/// Korrespondent → Dokumenttyp → Speicherpfad → Tags → Titel des nächsten Dokuments.
 struct FocusTarget: Hashable {
     let document: UUID
     let field: MetaField
@@ -38,6 +41,9 @@ struct KeyField: NSViewRepresentable {
     func makeNSView(context: Context) -> FocusTextField {
         let field = FocusTextField()
         field.delegate = context.coordinator
+        // Ohne Angabe rät macOS, hält die Felder für Einmalcodes und lässt bei jedem Klick
+        // kurz ein leeres AutoFill-Fenster aufblitzen. Ein unbekannter Typ verhindert das.
+        field.contentType = NSTextContentType(rawValue: "none")
         field.bezelStyle = .roundedBezel
         field.controlSize = .large
         field.font = .systemFont(ofSize: NSFont.systemFontSize(for: .large))

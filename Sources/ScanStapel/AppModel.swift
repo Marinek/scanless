@@ -21,6 +21,16 @@ final class AppModel: ObservableObject {
     var isCreating: Bool { creations > 0 }
     @Published private(set) var connectionMessage: String?
     @Published private(set) var isConnected = false
+    @Published private(set) var isConnecting = false
+    /// Für den Hinweis im Hauptfenster; nil = alles gut oder der erste Versuch läuft noch.
+    @Published private(set) var connectionProblem: ConnectionProblem?
+
+    enum ConnectionProblem: Equatable {
+        /// Noch kein Token eingetragen.
+        case setup
+        /// `retrying`: Scanless versucht es von selbst weiter.
+        case failed(String, retrying: Bool)
+    }
     @Published var errorMessage: String?
     /// Archivnummern, die Paperless schon kennt. Solange gesetzt, wird nicht
     /// gesendet und das Fenster warnt.
@@ -58,9 +68,20 @@ final class AppModel: ObservableObject {
     /// Zuletzt gescannte Seite, solange ihre Scan-Animation noch aussteht.
     private var pageToReveal: UUID?
     private var started = false
+    private let transport: HTTPTransport
+    /// Pausen zwischen den Verbindungsversuchen in Sekunden; die letzte gilt weiter.
+    private let retryDelays: [Double]
+    private var retries: Task<Void, Never>?
+    /// Zählt Verbindungsversuche; Antworten auf überholte Versuche zählen nicht.
+    private var attempt = 0
+    /// Womit zuletzt verbunden wurde. In den Einstellungen kann gerade etwas anderes halb getippt stehen.
+    private var tried = (server: "", token: "")
 
-    init(store: PageStore? = nil) {
+    init(store: PageStore? = nil, transport: HTTPTransport = URLSessionTransport(),
+         retryDelays: [Double] = [3, 5, 10, 20, 40, 60]) {
         self.store = store
+        self.transport = transport
+        self.retryDelays = retryDelays
         let defaults = UserDefaults.standard
         server = defaults.string(forKey: "server") ?? "http://localhost:8000"
         token = TokenStore.read()
@@ -117,7 +138,7 @@ final class AppModel: ObservableObject {
         }
         Task { await updater.checkAtLaunch() }
         Task {
-            if !token.isEmpty { await connect() }
+            await connect()
             resumeProcessing()
             analyzeDocuments()
         }
@@ -221,7 +242,9 @@ final class AppModel: ObservableObject {
 
     // MARK: Aus Paperless bearbeiten
 
-    func paperless() throws -> PaperlessClient { try PaperlessClient(server: server, token: token) }
+    func paperless() throws -> PaperlessClient {
+        try PaperlessClient(server: server, token: token, transport: transport)
+    }
 
     /// Holt die neueste Version eines Dokuments als Arbeitskopie in den Stapel.
     /// In Paperless ändert sich dadurch nichts.
@@ -243,7 +266,9 @@ final class AppModel: ObservableObject {
             try store.importOriginal(file, name: document.title)
         }.value
         change {
-            $0.add(ScanDocument(pages: pages, title: document.title, correspondentID: document.correspondentID,
+            $0.add(ScanDocument(pages: pages, title: document.title,
+                                created: document.created.map { String($0.prefix(10)) },
+                                correspondentID: document.correspondentID,
                                 documentTypeID: document.documentTypeID, storagePathID: document.storagePathID,
                                 tagIDs: Set(document.tagIDs),
                                 origin: PaperlessOrigin(documentID: document.id, pageIDs: pages.map(\.id),
@@ -400,7 +425,7 @@ final class AppModel: ObservableObject {
     /// vergebene Nummern im Stapel zurückzufallen.
     func syncNextASN(force: Bool = false) async -> String? {
         do {
-            let client = try PaperlessClient(server: server, token: token)
+            let client = try paperless()
             let remote = try await client.nextASN()
             let local = (batch.usedASNs.max() ?? 0) + 1
             let suggestion = max(remote, local)
@@ -487,20 +512,65 @@ final class AppModel: ObservableObject {
         await connect()
     }
 
-    private func connect() async {
-        connectionMessage = "Verbinde …"
+    /// Verbindet und versucht es bei vorübergehenden Fehlern im Hintergrund weiter,
+    /// etwa wenn der Server später startet oder das WLAN noch fehlt.
+    func connect() async {
+        retries?.cancel()
+        retries = nil
         isConnected = false
+        guard !token.isEmpty else {
+            attempt += 1
+            isConnecting = false
+            connectionMessage = "Bitte Server und API-Token eintragen."
+            connectionProblem = .setup
+            return
+        }
+        tried = (server, token)
+        connectionMessage = "Verbinde …"
+        guard await tryToConnect() else { return }
+        retries = Task { [weak self, retryDelays] in
+            var round = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(retryDelays[min(round, retryDelays.count - 1)]))
+                round += 1
+                guard !Task.isCancelled, let self else { return }
+                guard tried == (server, token) else { continue }
+                guard await tryToConnect() else { return }
+            }
+        }
+    }
+
+    /// Nicht erst die nächste Pause abwarten, wenn jemand zur App zurückkehrt.
+    func reconnectIfNeeded() {
+        guard retries != nil, !isConnected, !isConnecting, tried == (server, token) else { return }
+        Task { await connect() }
+    }
+
+    /// Ein Versuch. true = gescheitert, ein weiterer kann helfen.
+    private func tryToConnect() async -> Bool {
+        attempt += 1
+        let mine = attempt
+        isConnecting = true
         do {
-            let loaded = try await PaperlessClient(server: server, token: token).loadLookups()
+            let loaded = try await paperless().loadLookups()
+            guard mine == attempt else { return false }
             if loaded.documentTypes != lookups.documentTypes || loaded.tags != lookups.tags { lookupVersion += 1 }
             lookups = loaded
             analyzeDocuments()
+            isConnecting = false
             isConnected = true
+            connectionProblem = nil
             connectionMessage = "Verbunden: \(lookups.correspondents.count) Korrespondenten, \(lookups.documentTypes.count) Dokumenttypen, \(lookups.storagePaths.count) Speicherpfade, \(lookups.tags.count) Tags"
             // Archivnummern nicht doppelt vergeben; ältere Server kennen den Aufruf nicht.
             _ = await syncNextASN()
+            return false
         } catch {
+            guard mine == attempt else { return false }
+            let mayPass = (error as? PaperlessError)?.mayPass ?? true
+            isConnecting = false
             connectionMessage = error.localizedDescription
+            connectionProblem = .failed(error.localizedDescription, retrying: mayPass)
+            return mayPass
         }
     }
 
@@ -510,7 +580,7 @@ final class AppModel: ObservableObject {
         creations += 1
         defer { creations -= 1 }
         do {
-            let item = try await PaperlessClient(server: server, token: token).create(kind, name: name)
+            let item = try await paperless().create(kind, name: name)
             if !lookups[kind].contains(where: { $0.id == item.id }) { lookups[kind].append(item) }
             change { batch in
                 batch.edit(documentID) { document in
@@ -543,7 +613,7 @@ final class AppModel: ObservableObject {
         }
         let client: PaperlessClient
         do {
-            client = try PaperlessClient(server: server, token: token)
+            client = try paperless()
         } catch {
             errorMessage = error.localizedDescription
             return
@@ -578,7 +648,7 @@ final class AppModel: ObservableObject {
                                                             label: "Bearbeitet mit Scanless")
                 } else {
                     taskID = try await client.upload(UploadRequest(
-                        pdf: pdf, fileName: FileNaming.pdfName(title: title), title: title,
+                        pdf: pdf, fileName: FileNaming.pdfName(title: title), title: title, created: document.created,
                         correspondentID: document.correspondentID, documentTypeID: document.documentTypeID,
                         storagePathID: document.storagePathID, tagIDs: document.tagIDs.sorted(),
                         archiveSerialNumber: document.archiveSerialNumber))
@@ -628,7 +698,7 @@ final class AppModel: ObservableObject {
     func cancelASNWarning() { asnConflicts = [] }
 
     private func resumeProcessing() {
-        guard !token.isEmpty, let client = try? PaperlessClient(server: server, token: token) else { return }
+        guard !token.isEmpty, let client = try? paperless() else { return }
         for document in batch.documents {
             if case .processing(let taskID) = document.state { watch(document.id, taskID: taskID, client: client) }
         }

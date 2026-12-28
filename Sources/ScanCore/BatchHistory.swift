@@ -114,6 +114,7 @@ extension Batch {
             var merged = now
             merged.pages = new.pages.map { mergedPage($0, from: a) }
             merged.title = merge(old.title, new.title, now: now.title)
+            merged.created = merge(old.created, new.created, now: now.created)
             merged.correspondentID = merge(old.correspondentID, new.correspondentID, now: now.correspondentID)
             merged.documentTypeID = merge(old.documentTypeID, new.documentTypeID, now: now.documentTypeID)
             merged.storagePathID = merge(old.storagePathID, new.storagePathID, now: now.storagePathID)

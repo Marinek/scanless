@@ -19,6 +19,8 @@
     <key>NSBonjourServices</key>
     <array><string>_scanner._tcp</string><string>_uscan._tcp</string><string>_uscans._tcp</string></array>
     <key>NSAppTransportSecurity</key>
-    <dict><key>NSAllowsLocalNetworking</key><true/></dict>
+    <!-- Der Server steht oft nur per http im Heimnetz (paperless.fritz.box, Tailscale). NSAllowsLocalNetworking
+         erlaubt solche Namen nicht und würde NSAllowsArbitraryLoads aufheben, deshalb nicht zusätzlich setzen. -->
+    <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
 </dict>
 </plist>

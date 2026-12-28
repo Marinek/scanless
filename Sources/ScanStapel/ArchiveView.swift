@@ -183,7 +183,7 @@ struct ArchiveView: View {
         let names = [
             model.lookups.correspondents.first { $0.id == document.correspondentID }?.name,
             model.lookups.documentTypes.first { $0.id == document.documentTypeID }?.name,
-            ArchiveRow.date(document.created),
+            DocumentDate.display(document.created),
         ]
         return names.compactMap { $0 }.joined(separator: " · ")
     }
@@ -285,17 +285,11 @@ struct ArchiveRow: View {
     }
 
     private var details: String {
-        var parts = [Self.date(document.created),
+        var parts = [DocumentDate.display(document.created),
                      model.lookups.correspondents.first { $0.id == document.correspondentID }?.name].compactMap { $0 }
         if let pages = document.pageCount { parts.append(pages == 1 ? "1 Seite" : "\(pages) Seiten") }
         if let versions = document.versions, versions.count > 1 { parts.append("\(versions.count) Versionen") }
         return parts.joined(separator: " · ")
-    }
-
-    /// „2026-12-27…“ → „27.12.2026“
-    static func date(_ text: String?) -> String? {
-        guard let parts = text?.prefix(10).split(separator: "-"), parts.count == 3 else { return nil }
-        return "\(parts[2]).\(parts[1]).\(parts[0])"
     }
 }
 

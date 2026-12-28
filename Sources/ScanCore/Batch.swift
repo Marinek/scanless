@@ -85,6 +85,8 @@ public struct ScanDocument: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public var pages: [ScanPage]
     public var title: String
+    /// Dokumentdatum als „2026-12-27“; nil = Paperless liest es selbst aus dem Text.
+    public var created: String?
     public var correspondentID: Int?
     public var documentTypeID: Int?
     public var storagePathID: Int?
@@ -93,12 +95,13 @@ public struct ScanDocument: Identifiable, Codable, Equatable, Sendable {
     /// Gesetzt bei Arbeitskopien vorhandener Paperless-Dokumente.
     public var origin: PaperlessOrigin?
 
-    public init(id: UUID = UUID(), pages: [ScanPage] = [], title: String = "",
+    public init(id: UUID = UUID(), pages: [ScanPage] = [], title: String = "", created: String? = nil,
                 correspondentID: Int? = nil, documentTypeID: Int? = nil, storagePathID: Int? = nil,
                 tagIDs: Set<Int> = [], state: UploadState = .draft, origin: PaperlessOrigin? = nil) {
         self.id = id
         self.pages = pages
         self.title = title
+        self.created = created
         self.correspondentID = correspondentID
         self.documentTypeID = documentTypeID
         self.storagePathID = storagePathID
@@ -197,6 +200,7 @@ public struct Batch: Codable, Equatable, Sendable {
         if documents[at.doc].origin != nil {
             let head = documents[at.doc]
             new.title = head.title.isEmpty ? "" : head.title + " (Teil 2)"
+            new.created = head.created
             new.correspondentID = head.correspondentID
             new.documentTypeID = head.documentTypeID
             new.storagePathID = head.storagePathID
@@ -223,6 +227,7 @@ public struct Batch: Codable, Equatable, Sendable {
         // Die Metadaten einer Arbeitskopie gehören dem Original in Paperless.
         guard documents[i - 1].origin == nil else { return }
         if documents[i - 1].title.isEmpty { documents[i - 1].title = lower.title }
+        if documents[i - 1].created == nil { documents[i - 1].created = lower.created }
         if documents[i - 1].correspondentID == nil { documents[i - 1].correspondentID = lower.correspondentID }
         if documents[i - 1].documentTypeID == nil { documents[i - 1].documentTypeID = lower.documentTypeID }
         if documents[i - 1].storagePathID == nil { documents[i - 1].storagePathID = lower.storagePathID }

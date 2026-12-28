@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.start()
     }
 
+    @MainActor func applicationDidBecomeActive(_ notification: Notification) { model.reconnectIfNeeded() }
+
     @MainActor func applicationWillTerminate(_ notification: Notification) { model.discardHistory() }
 }
 

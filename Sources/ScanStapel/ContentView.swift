@@ -291,6 +291,54 @@ struct ScannerStatus: View {
     }
 }
 
+// MARK: - Hinweis ohne Verbindung
+
+/// Ohne Verbindung sind die Auswahllisten leer. Der Hinweis sagt, warum, und
+/// verschwindet von selbst, sobald es wieder geht.
+struct ConnectionNotice: View {
+    @ObservedObject var model: AppModel
+    let problem: AppModel.ConnectionProblem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            switch problem {
+            case .setup:
+                Label("Noch nicht mit Paperless verbunden", systemImage: "network").font(.headline)
+                text("Server und API-Token fehlen noch. Scannen geht schon.")
+                settings
+            case .failed(let message, let retrying):
+                Label("Keine Verbindung zu Paperless", systemImage: "network.slash").font(.headline)
+                text(message + (retrying ? " Scanless versucht es von selbst weiter." : ""))
+                HStack(spacing: 8) {
+                    if model.isConnecting {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button("Erneut versuchen") { Task { await model.connect() } }
+                    }
+                    settings
+                }
+            }
+        }
+        .controlSize(.small)
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.14)))
+        .padding(.horizontal, 12)
+        .padding(.top, 10)
+    }
+
+    private func text(_ message: String) -> some View {
+        Text(message)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .lineLimit(5)
+            .fixedSize(horizontal: false, vertical: true)
+            .help(message)
+    }
+
+    private var settings: some View { SettingsLink { Text("Einstellungen …") } }
+}
+
 // MARK: - Seitenleiste
 
 struct DocumentSidebar: View {
@@ -308,6 +356,7 @@ struct DocumentSidebar: View {
         VStack(spacing: 0) {
             documentList
             Divider()
+            if let problem = model.connectionProblem { ConnectionNotice(model: model, problem: problem) }
             summary
             addBar
             versionLine
@@ -897,6 +946,8 @@ struct DocumentInspector: View {
     @State private var listOpen = false
     /// Zeiger über der Trefferliste: Ein Klick dort beendet die Eingabe nicht.
     @State private var pointerInList = false
+    @State private var showCalendar = false
+    @State private var calendarClosed = Date.distantPast
 
     private var isOpen: Bool { model.batch.openDocumentID == document.id }
     private var editable: Bool { document.state.isEditable }
@@ -918,6 +969,7 @@ struct DocumentInspector: View {
                             SuggestionChip(text: title) { accept { $0.title = title } }
                         }
                     }
+                    createdSection
                     lookupSection(.correspondent, title: "Korrespondent")
                     lookupSection(.documentType, title: "Dokumenttyp")
                     lookupSection(.storagePath, title: "Speicherpfad")
@@ -1061,6 +1113,80 @@ struct DocumentInspector: View {
         }
     }
 
+    // MARK: Datum
+
+    /// Leer lassen heißt: Paperless liest das Datum selbst aus dem Text.
+    private var createdSection: some View {
+        section("Datum") {
+            HStack(spacing: 6) {
+                // Gilt schon beim Tippen, damit „Senden“ ohne Verlassen des Feldes nichts übergeht.
+                KeyField(placeholder: "Erkennt Paperless selbst",
+                         text: Binding(get: { displayText(.created) }, set: { text in
+                             query = text
+                             setCreated(DocumentDate.parse(text))
+                         }),
+                         isFocused: activeField == .created,
+                         onFocus: {
+                             if activeField != .created { closeList() }
+                             focus = target(.created)
+                         },
+                         onEndEditing: { endEditing(.created) },
+                         onCommand: { handle($0, in: .created) })
+                Button(action: openCalendar) {
+                    Image(systemName: "calendar")
+                        .foregroundStyle(showCalendar ? Color.accentColor : .secondary)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help("Datum im Kalender wählen")
+                .accessibilityLabel("Datum im Kalender wählen")
+                .popover(isPresented: $showCalendar, arrowEdge: .bottom) { calendar }
+                .onChange(of: showCalendar) { _, open in if !open { calendarClosed = Date() } }
+            }
+            if activeField == .created, let query, !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                if let date = DocumentDate.display(current.created) {
+                    Text("Wird als \(date) gesendet").font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Text("Noch kein gültiges Datum, z. B. 27.12.2026").font(.callout).foregroundStyle(.orange)
+                }
+            }
+        }
+    }
+
+    /// Erst die Texteingabe beenden, dann öffnen: Nähme das Popover dem Feld den
+    /// Fokus, änderte dessen Ende mitten im Aufbau den Zustand.
+    private func openCalendar() {
+        // Der Klick auf den Knopf hat das offene Popover gerade geschlossen; nicht gleich wieder öffnen.
+        guard Date().timeIntervalSince(calendarClosed) > 0.4 else { return }
+        focus = nil
+        endTextEditing()
+        closeList()
+        DispatchQueue.main.async { showCalendar = true }
+    }
+
+    private var calendar: some View {
+        VStack(spacing: 10) {
+            DatePicker("Datum", selection: Binding(get: { DocumentDate.date(current.created) ?? Date() },
+                                                   set: { closeList(); setCreated(DocumentDate.iso($0)) }),
+                       displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+            HStack {
+                Button("Kein Datum") { closeList(); setCreated(nil); showCalendar = false }
+                Spacer()
+                Button("Heute") { closeList(); setCreated(DocumentDate.iso(Date())); showCalendar = false }
+            }
+        }
+        .fixedSize()
+        .padding(12)
+        .environment(\.locale, Locale(identifier: "de_DE"))
+    }
+
+    private func setCreated(_ value: String?) {
+        model.change { $0.edit(document.id) { $0.created = value } }
+    }
+
     // MARK: Auswahlfelder mit Suche
 
     private func lookupSection(_ kind: MetaField, title: String) -> some View {
@@ -1141,7 +1267,7 @@ struct DocumentInspector: View {
 
     @ViewBuilder private func suggestionChips(_ kind: MetaField) -> some View {
         switch kind {
-        case .title, .storagePath:
+        case .title, .created, .storagePath:
             EmptyView()
         case .correspondent:
             if let item = suggestedCorrespondent {
@@ -1221,7 +1347,7 @@ struct DocumentInspector: View {
 
     private func items(_ kind: MetaField) -> [NamedItem] {
         switch kind {
-        case .title: return []
+        case .title, .created: return []
         case .correspondent: return model.lookups.correspondents
         case .documentType: return model.lookups.documentTypes
         case .storagePath: return model.lookups.storagePaths
@@ -1231,7 +1357,7 @@ struct DocumentInspector: View {
 
     private func selectedIDs(_ kind: MetaField) -> Set<Int> {
         switch kind {
-        case .title: return []
+        case .title, .created: return []
         case .correspondent: return current.correspondentID.map { [$0] } ?? []
         case .documentType: return current.documentTypeID.map { [$0] } ?? []
         case .storagePath: return current.storagePathID.map { [$0] } ?? []
@@ -1248,6 +1374,7 @@ struct DocumentInspector: View {
     /// Tag-Feld ist nur Suchfeld, die gewählten Tags stehen darüber.
     private func displayText(_ kind: MetaField) -> String {
         if activeField == kind, let query { return query }
+        if kind == .created { return DocumentDate.display(current.created) ?? "" }
         if kind == .tags { return "" }
         return selectedNames(kind).joined(separator: ", ")
     }
@@ -1261,7 +1388,7 @@ struct DocumentInspector: View {
         case .correspondent: return .correspondents
         case .documentType: return .documentTypes
         case .tags: return .tags
-        case .title, .storagePath: return nil
+        case .title, .created, .storagePath: return nil
         }
     }
 
@@ -1300,7 +1427,7 @@ struct DocumentInspector: View {
         case .escape:
             // Offene Liste: nur schließen, Fokus bleibt im Feld.
             // Erst ein weiteres Esc verlässt das Feld (Scan-Tasten greifen wieder).
-            if kind != .title && listOpen {
+            if !kind.isPlainText && listOpen {
                 closeList()
                 return true
             }
@@ -1309,7 +1436,8 @@ struct DocumentInspector: View {
             endTextEditing()
             return true
         case .enter:
-            if kind == .title {
+            if kind.isPlainText {
+                closeList()
                 focus = nil
                 endTextEditing()
             } else if !listOpen {
@@ -1325,7 +1453,7 @@ struct DocumentInspector: View {
             }
             return true
         case .up, .down:
-            guard kind != .title else { return false }
+            guard !kind.isPlainText else { return false }
             if !listOpen {
                 // Ohne Eingabe öffnen die Pfeiltasten die Liste zum Blättern.
                 listOpen = true
@@ -1347,12 +1475,13 @@ struct DocumentInspector: View {
     /// Übernimmt den Suchbegriff: markierter Treffer wird gewählt, ein
     /// geleertes Einzelfeld hebt die Auswahl auf. Ohne Eingabe bleibt alles.
     private func commit(_ kind: MetaField) {
-        guard kind != .title, listOpen || query != nil else { return }
+        guard !kind.isPlainText else { return closeList() }
+        guard listOpen || query != nil else { return }
         let isEmpty = query.map { $0.trimmingCharacters(in: .whitespaces).isEmpty } ?? false
         let list = matches(kind)
         let hit = list.indices.contains(highlight) ? list[highlight] : nil
         switch kind {
-        case .title:
+        case .title, .created:
             break
         case .correspondent:
             if isEmpty { setValue(\.correspondentID, nil) } else if let hit { setValue(\.correspondentID, hit.id) }
@@ -1375,7 +1504,7 @@ struct DocumentInspector: View {
 
     private func choose(_ item: NamedItem, in kind: MetaField) {
         switch kind {
-        case .title: break
+        case .title, .created: break
         case .correspondent: setValue(\.correspondentID, item.id)
         case .documentType: setValue(\.documentTypeID, item.id)
         case .storagePath: setValue(\.storagePathID, item.id)

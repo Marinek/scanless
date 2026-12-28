@@ -99,19 +99,22 @@ public struct UploadRequest: Sendable {
     public var pdf: Data
     public var fileName: String
     public var title: String?
+    /// Dokumentdatum als „2026-12-27“; nil = Paperless liest es selbst aus dem Text.
+    public var created: String?
     public var correspondentID: Int?
     public var documentTypeID: Int?
     public var storagePathID: Int?
     public var tagIDs: [Int]
     public var archiveSerialNumber: Int?
 
-    public init(pdf: Data, fileName: String, title: String? = nil, correspondentID: Int? = nil,
-                documentTypeID: Int? = nil, storagePathID: Int? = nil, tagIDs: [Int] = [],
+    public init(pdf: Data, fileName: String, title: String? = nil, created: String? = nil,
+                correspondentID: Int? = nil, documentTypeID: Int? = nil, storagePathID: Int? = nil, tagIDs: [Int] = [],
                 archiveSerialNumber: Int? = nil) {
         self.archiveSerialNumber = archiveSerialNumber
         self.pdf = pdf
         self.fileName = fileName
         self.title = title
+        self.created = created
         self.correspondentID = correspondentID
         self.documentTypeID = documentTypeID
         self.storagePathID = storagePathID
@@ -134,6 +137,14 @@ public enum PaperlessError: LocalizedError, Equatable {
     case forbidden
     case http(Int, String)
     case unexpectedAnswer
+
+    /// Hilft Abwarten? Nicht, wenn erst jemand Adresse, Token oder Rechte ändern muss.
+    public var mayPass: Bool {
+        switch self {
+        case .invalidURL, .redirected, .unauthorized, .forbidden: return false
+        case .http, .unexpectedAnswer: return true
+        }
+    }
 
     public var errorDescription: String? {
         switch self {
@@ -225,6 +236,12 @@ public struct PaperlessClient: Sendable {
         return parts.url
     }
 
+    /// Geht der Token unverschlüsselt durchs Netz? Auf demselben Mac verlässt er ihn nicht.
+    public static func isUnencrypted(_ server: String) -> Bool {
+        guard let url = normalize(server), url.scheme?.lowercased() == "http", let host = url.host else { return false }
+        return !(["localhost", "::1", "[::1]"].contains(host.lowercased()) || host.hasPrefix("127."))
+    }
+
     // MARK: Endpunkte
 
     public func loadLookups() async throws -> Lookups {
@@ -262,6 +279,7 @@ public struct PaperlessClient: Sendable {
     public func upload(_ upload: UploadRequest) async throws -> String {
         var form = MultipartForm()
         if let title = upload.title, !title.isEmpty { form.add("title", title) }
+        if let created = upload.created { form.add("created", created) }
         if let id = upload.correspondentID { form.add("correspondent", String(id)) }
         if let id = upload.documentTypeID { form.add("document_type", String(id)) }
         if let id = upload.storagePathID { form.add("storage_path", String(id)) }

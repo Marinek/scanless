@@ -25,6 +25,9 @@ Ihnen fehlt das Makro-Plugin für SwiftUI, der Build bricht dann mit `SwiftUIMac
 Beim ersten Start in den Einstellungen (⌘,) den API-Token eintragen und „Speichern und testen“ drücken.
 Der Token liegt in `~/Library/Application Support/ScanStapel/paperless-token`, lesbar nur für dein Benutzerkonto.
 Voreingestellt ist `http://localhost:8000`. Hat dein Docker-Container einen anderen Port, passe die Adresse an.
+Adressen mit `http` gehen auch im Heimnetz, etwa `http://paperless.fritz.box:8000`. Der Token wird dann unverschlüsselt
+übertragen; über das Internet gehört `https` davor. Ist Paperless gerade nicht erreichbar, zeigt Scanless das links an
+und verbindet sich von selbst, sobald es wieder geht.
 
 Nach jedem neuen Bauen kann macOS erneut nach dem lokalen Netzwerk fragen,
 weil die App nur lokal signiert ist.
@@ -48,6 +51,11 @@ brauchst du dafür nicht, auf dem iPhone auch keine App. Nötig sind derselbe Ap
 Nachträglich: Schere = trennen, „Zusammenfügen“ = an das Dokument darüber hängen,
 Seiten lassen sich per Drag and drop verschieben. ⌘Z widerruft Löschen, Verschieben, Drehen, Trennen, Zusammenfügen und Stempel,
 ⇧⌘Z wiederholt. Das geht, bis das Dokument gesendet oder Scanless beendet ist. „Hier weiterscannen“ öffnet ein früheres Dokument wieder.
+
+## Datum
+
+Im Feld „Datum“ steht das Dokumentdatum: `27.12.2026`, `27.12.26` oder nur `27.12.` tippen oder im Kalender wählen.
+Bleibt es leer, liest Paperless das Datum wie bisher selbst aus dem Text.
 
 ## Vorschläge
 
@@ -84,6 +92,7 @@ Stempel kommen erst beim Senden ins PDF, als Bild über der Seite. Die gescannte
 Quelle und Beidseitig werden pro Scanner gespeichert.
 
 Nicht gesendete Seiten bleiben nach einem Neustart erhalten (`~/Library/Application Support/ScanStapel`).
+Lässt sich der gespeicherte Stapel einmal nicht lesen, legt Scanless ihn dort als `stapel beschädigt ….json` beiseite.
 
 ## Dokumente aus Paperless bearbeiten
 

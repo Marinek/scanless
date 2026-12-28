@@ -232,9 +232,27 @@ struct PageStore {
         }
     }
 
+    struct UnreadableBatch: LocalizedError {
+        let backup: URL
+        var errorDescription: String? {
+            "Er liegt jetzt als „\(backup.lastPathComponent)“ im Ordner \((backup.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath), die Seitenbilder sind dort noch vorhanden. Scanless beginnt einen neuen Stapel."
+        }
+    }
+
     func load() throws -> Batch {
         guard FileManager.default.fileExists(atPath: batchFile.path) else { return Batch() }
-        var batch = try JSONDecoder().decode(Batch.self, from: Data(contentsOf: batchFile))
+        var batch: Batch
+        do {
+            batch = try JSONDecoder().decode(Batch.self, from: Data(contentsOf: batchFile))
+        } catch {
+            // Beiseitelegen, sonst überschriebe die nächste Änderung den alten Stapel.
+            let format = DateFormatter()
+            format.locale = Locale(identifier: "en_US_POSIX")
+            format.dateFormat = "yyyy-MM-dd HH.mm.ss"
+            let backup = folder.appendingPathComponent("stapel beschädigt \(format.string(from: Date())).json")
+            try FileManager.default.moveItem(at: batchFile, to: backup)
+            throw UnreadableBatch(backup: backup)
+        }
         batch.restore { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
         return batch
     }

@@ -25,6 +25,12 @@ struct SettingsView: View {
             Section("Paperless") {
                 TextField("Server", text: $model.server, prompt: Text("http://localhost:8000"))
                 SecureField("API-Token", text: $model.token)
+                if PaperlessClient.isUnencrypted(model.server) {
+                    Label("Über http geht der Token unverschlüsselt durchs Netz. Im eigenen Heimnetz ist das üblich, über das Internet nimm https.",
+                          systemImage: "lock.open")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Text("Den Token findest du in Paperless oben rechts unter „Mein Profil“.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
